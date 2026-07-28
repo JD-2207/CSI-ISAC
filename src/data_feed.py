@@ -166,6 +166,36 @@ def normalize_csi(H: np.ndarray, eps: float = 1e-12):
     return Hn.astype(np.complex64), log_mag
 
 
+def add_estimation_noise(H, snr_db, seed=0):
+    """Realistic channel-ESTIMATION error on the raw physical channel (38.843 EVM).
+
+    Emulates pilot-based (LS/MMSE) CSI-RS channel estimation: the UE never sees the
+    true channel, only a noisy estimate H_hat = H + N. Applied to the raw complex
+    channel BEFORE angular DFT / Frobenius normalization, so the corrupted estimate
+    feeds BOTH the reconstruction representation AND the localization log-magnitude
+    (path-loss) cue -- exactly what a real receiver has.
+
+    This is DISTINCT from `multitask_train.add_awgn`, which adds FEEDBACK-link noise to
+    the already-normalized channel at the ENCODER INPUT (loc cue stays clean). The two
+    are separable stages and may be composed.
+
+    Noise power is set PER UE relative to that UE's own mean channel energy, so `snr_db`
+    is a true per-UE effective CSI-RS SNR gamma: E[|H|^2] / E[|N|^2] = 10^(snr_db/10).
+    (A per-UE gamma matches the EVM's post-beamforming effective-SNR view; a global noise
+    floor -- harsher on weak NLOS UEs -- is the alternative stress variant.)
+
+    H: complex array (M, ...) with UE on axis 0. Returns noisy copy, same shape/dtype.
+    """
+    rng = np.random.default_rng(seed)
+    M = H.shape[0]
+    Hf = H.reshape(M, -1)
+    p_sig = (np.abs(Hf) ** 2).mean(axis=1, keepdims=True)          # per-UE mean |H|^2
+    n_var = p_sig / (10.0 ** (snr_db / 10.0))                      # per complex element
+    noise = (rng.standard_normal(Hf.shape) + 1j * rng.standard_normal(Hf.shape))
+    noise *= np.sqrt(n_var / 2.0)                                  # split over re/im
+    return (Hf + noise).reshape(H.shape).astype(H.dtype)
+
+
 def precoding_matrix_repr(H_delay, eps=1e-12):
     """Explicit delay-domain channel -> rank-1 PRECODING-MATRIX representation
     (TR 38.843 sec 7.1.2 Option 1b target), still in the angular-delay domain.
@@ -266,7 +296,7 @@ def build_multitask_feeds(data_dir, split=(0.8, 0.1, 0.1), seed=2,
                           pos_norm=(0.0, 1.0), return_flags=False,
                           min_norm_frac=1e-3, split_mode="random",
                           split_block_m=25.0, split_margin_m=5.0,
-                          csi_repr="explicit"):
+                          csi_repr="explicit", est_snr_db=None, est_seed=0):
     """Load RT shards and return (train, val, test) MultiTaskDataFeed splits.
 
     Preprocessing order: drop degenerate (near-zero) channels -> optional delay
@@ -286,6 +316,11 @@ def build_multitask_feeds(data_dir, split=(0.8, 0.1, 0.1), seed=2,
     `precoding_matrix_repr` -- the precoding-subspace target a faithful eType-II
     quantizes. The localization log-magnitude cue is taken from the ORIGINAL channel
     energy in both modes, so the loc head is unaffected by the representation switch.
+
+    `est_snr_db`: if not None, inject realistic channel-ESTIMATION noise (38.843 EVM) on
+    the raw channel at this per-UE effective CSI-RS SNR (dB) via `add_estimation_noise`,
+    BEFORE the precoding/DFT/normalize block -- so both the recon target and the loc
+    log-mag cue see the noisy estimate. None (default) = ideal CSI, byte-identical.
     """
     assert csi_repr in ("explicit", "precoding"), f"bad csi_repr {csi_repr!r}"
     H, xy, los, indoor, meta = load_rt_shards(data_dir)
@@ -300,6 +335,12 @@ def build_multitask_feeds(data_dir, split=(0.8, 0.1, 0.1), seed=2,
             print(f"[data_feed] dropped {n_drop}/{len(keep)} degenerate "
                   f"near-zero-norm UEs (norm < {min_norm_frac:g} x median)")
             H, xy, los, indoor = H[keep], xy[keep], los[keep], indoor[keep]
+    # realistic channel estimation (38.843 EVM): noisy pilot estimate BEFORE any
+    # normalization, so recon target AND loc log-mag cue both see the corrupted channel.
+    if est_snr_db is not None:
+        H = add_estimation_noise(H, float(est_snr_db), seed=est_seed)
+        print(f"[data_feed] injected channel-estimation noise at {est_snr_db} dB "
+              f"per-UE effective SNR (38.843 realistic CE)")
     # Option-1b precoding-matrix target: convert the explicit channel to its
     # per-subcarrier precoding rep BEFORE the (unitary) angular DFT. The per-subcarrier
     # normalization commutes with the unitary antenna transform, so the result is

@@ -38,9 +38,9 @@ def offdiag_leakage(Htrue, Hhat, snr_lin):
     W = np.einsum("gak,gkm->gam", Hhat, np.linalg.inv(HhH + reg * np.eye(Kk)[None]))
     pw = np.sum(np.abs(W) ** 2, axis=(1, 2), keepdims=True) + 1e-12
     W = W * np.sqrt(snr_lin / pw)
-    Geff = np.einsum("gak,gam->gkm", np.conj(Htrue), W)            # (G,K,K)
-    sig = np.abs(np.einsum("gkk->gk", Geff)) ** 2
-    interf = np.sum(np.abs(Geff) ** 2, axis=2) - sig
+    Heff = np.einsum("gak,gam->gkm", np.conj(Htrue), W)            # (G,K,K)
+    sig = np.abs(np.einsum("gkk->gk", Heff)) ** 2
+    interf = np.sum(np.abs(Heff) ** 2, axis=2) - sig
     return float((interf / (sig + 1e-12)).mean())
 
 

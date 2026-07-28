@@ -79,9 +79,6 @@ def cfg_for(data_dir):
         sector_span_deg=g("sector_span_deg", base.sector_span_deg),
         sector_r_min=g("sector_r_min", base.sector_r_min),
         sector_r_max=g("sector_r_max", base.sector_r_max),
-        sampling=g("sampling", base.sampling),
-        corridor_x=tuple(g("corridor_x", base.corridor_x)),
-        corridor_y=tuple(g("corridor_y", base.corridor_y)),
         ue_height=g("ue_height", base.ue_height),
         enable_scattering=g("enable_scattering", base.enable_scattering),
         scattering_coefficient=g("scattering_coefficient", base.scattering_coefficient),
@@ -144,15 +141,6 @@ def region_camera(pts):
     return Camera(position=pos, look_at=mi.Point3f(float(c[0]), float(c[1]), 5.0))
 
 
-def canyon_axis_camera(scene, gnb_xy):
-    """Look DOWN the street axis (+x) from behind/above the gNB, so paths travel away
-    from the viewer between the two building walls -- rays stay distinguishable instead
-    of being occluded by the tall facades (as a side-on view does)."""
-    b = scene.mi_scene.bbox()
-    pos = mi.Point3f(float(gnb_xy[0] - 45.0), float(gnb_xy[1]), 32.0)  # behind + above gNB
-    return Camera(position=pos, look_at=mi.Point3f(float(b.max.x * 0.45), float(gnb_xy[1]), 3.0))
-
-
 def fig_ray_paths(data_dir, out_dir, n_ue=2, seed=7, max_depth=2):
     cfg = cfg_for(data_dir)
     scene, solver, _ = build_scene(cfg)
@@ -181,9 +169,7 @@ def fig_ray_paths(data_dir, out_dir, n_ue=2, seed=7, max_depth=2):
     if _n_paths(paths) == 0:
         print("  !! no ray paths for the chosen UEs; skipping ray_paths.png")
         return
-    # Down-canyon view for corridor scenes; oblique region view otherwise (Munich).
-    cam = canyon_axis_camera(scene, gnb) if cfg.sampling == "corridor" \
-        else region_camera(np.vstack([gnb, ues]))
+    cam = region_camera(np.vstack([gnb, ues]))
     scene.render_to_file(camera=cam,
                          filename=os.path.join(out_dir, "ray_paths.png"),
                          paths=paths, num_samples=384, resolution=(1100, 800),
@@ -203,12 +189,9 @@ def _ring_candidates(cfg, radii=(25, 35, 50, 70, 90), n_az=24):
     """Near-gNB candidate UE positions to search for a true LOS direct path.
 
     Rings around the gNB (open plaza/street near the base is where LOS is geometrically
-    possible). For corridor scenes, points are spread along the street instead.
+    possible).
     """
     gnb = np.asarray(cfg.gnb_pos)[:2]
-    if cfg.sampling == "corridor":
-        xs = np.linspace(cfg.corridor_x[0], cfg.corridor_x[1], n_az)
-        return np.stack([xs, np.zeros_like(xs)], 1).astype(np.float32)
     az = np.linspace(0, 2 * np.pi, n_az, endpoint=False)
     pts = [np.stack([gnb[0] + r * np.cos(az), gnb[1] + r * np.sin(az)], 1) for r in radii]
     return np.concatenate(pts, 0).astype(np.float32)
@@ -332,7 +315,7 @@ def sector_map(cfg, out_dir, grid=320, n_cand=300, tag=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.patches import Wedge, Circle, Rectangle
+    from matplotlib.patches import Wedge, Circle
 
     os.makedirs(out_dir, exist_ok=True)
     scene, _, _ = build_scene(cfg)
@@ -350,26 +333,20 @@ def sector_map(cfg, out_dir, grid=320, n_cand=300, tag=None):
     ax.imshow(occ, origin="lower", extent=[lo[0], hi[0], lo[1], hi[1]],
               cmap="Greys", alpha=0.5, aspect="equal", zorder=0)
 
-    if cfg.sampling == "corridor":
-        cx, cy = cfg.corridor_x, cfg.corridor_y
-        ax.add_patch(Rectangle((cx[0], cy[0]), cx[1] - cx[0], cy[1] - cy[0],
-                               facecolor="gold", alpha=0.30, edgecolor="goldenrod",
-                               lw=1.2, label="corridor", zorder=2))
-    else:
-        a0, span = cfg.gnb_azimuth_deg, cfg.sector_span_deg
-        ax.add_patch(Wedge(gnb, cfg.sector_r_max, a0 - span / 2, a0 + span / 2,
-                           width=cfg.sector_r_max - cfg.sector_r_min, facecolor="gold",
-                           alpha=0.30, edgecolor="goldenrod", lw=1.2,
-                           label=f"sector {span:.0f} deg", zorder=2))
-        az = np.deg2rad(a0)
-        ax.annotate("", xytext=tuple(gnb),
-                    xy=(gnb[0] + cfg.sector_r_max * np.cos(az),
-                        gnb[1] + cfg.sector_r_max * np.sin(az)),
-                    arrowprops=dict(arrowstyle="->", color="red", lw=1.6), zorder=4)
-        # Full 360-deg area-of-interest ring (r_min..r_max) for comparison.
-        for r, a in ((cfg.sector_r_max, 0.7), (cfg.sector_r_min, 0.5)):
-            ax.add_patch(Circle(gnb, r, fill=False, ec="red", ls="--", lw=0.8,
-                                alpha=a, zorder=3))
+    a0, span = cfg.gnb_azimuth_deg, cfg.sector_span_deg
+    ax.add_patch(Wedge(gnb, cfg.sector_r_max, a0 - span / 2, a0 + span / 2,
+                       width=cfg.sector_r_max - cfg.sector_r_min, facecolor="gold",
+                       alpha=0.30, edgecolor="goldenrod", lw=1.2,
+                       label=f"sector {span:.0f} deg", zorder=2))
+    az = np.deg2rad(a0)
+    ax.annotate("", xytext=tuple(gnb),
+                xy=(gnb[0] + cfg.sector_r_max * np.cos(az),
+                    gnb[1] + cfg.sector_r_max * np.sin(az)),
+                arrowprops=dict(arrowstyle="->", color="red", lw=1.6), zorder=4)
+    # Full 360-deg area-of-interest ring (r_min..r_max) for comparison.
+    for r, a in ((cfg.sector_r_max, 0.7), (cfg.sector_r_min, 0.5)):
+        ax.add_patch(Circle(gnb, r, fill=False, ec="red", ls="--", lw=0.8,
+                            alpha=a, zorder=3))
 
     if n_cand > 0:
         xy = sample_positions(cfg, scene, n_cand, np.random.default_rng(cfg.seed))
@@ -382,9 +359,8 @@ def sector_map(cfg, out_dir, grid=320, n_cand=300, tag=None):
     ax.plot(*gnb, marker="^", ms=14, mfc="red", mec="k", mew=1.2, zorder=6, label="gNB")
     ax.set_xlabel("x (m)"); ax.set_ylabel("y (m)"); ax.set_aspect("equal")
     ax.set_xlim(lo[0], hi[0]); ax.set_ylim(lo[1], hi[1])
-    sect = "corridor" if cfg.sampling == "corridor" \
-        else f"az={cfg.gnb_azimuth_deg:.0f} deg span={cfg.sector_span_deg:.0f} deg " \
-             f"r in [{cfg.sector_r_min:.0f},{cfg.sector_r_max:.0f}] m"
+    sect = (f"az={cfg.gnb_azimuth_deg:.0f} deg span={cfg.sector_span_deg:.0f} deg "
+            f"r in [{cfg.sector_r_min:.0f},{cfg.sector_r_max:.0f}] m")
     ax.set_title(f"gNB illuminated sector - {cfg.scene_name}\n{sect}  "
                  f"(grey=buildings, dashed red=full 360 deg ring)")
     ax.legend(loc="upper right", fontsize=8)

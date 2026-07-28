@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 664" width="1180" height="664" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="ttl">CsiNet+ autoencoder data flow: encoder, codeword, decoder with RefineNet stack</title>
+  <desc id="desc">Top row (encoder, forward(x)): input x of shape (B,2,64,64) passes conv_block1 and conv_block2 (each Conv2d 2 to 2, kernel 7, stride 1, pad 3, then BatchNorm and LeakyReLU 0.3), keeping shape (B,2,64,64); then flatten to (B,8192); then fc Linear(8192, d) compresses to the codeword z of shape (B,d). The codeword is the only compressed representation. Bottom row (decoder, forward(z)): fc Linear(d,8192) expands, reshape to (B,2,64,64), conv_block1 (Conv, BN, Tanh), then N RefineNet blocks (N=5, up to 8) progressively clean the image, then a per-sample unit-Frobenius normalization out divided by its Frobenius norm gives the reconstructed CSI of shape (B,2,64,64). All compression happens in the encoder fc; the convolutions preserve the full 64 by 64 size and the 2 real/imag channels, there is no pooling.</desc>
+  <style>
+    :root{
+      --panel:#ffffff; --ink:#18222c; --muted:#5a6875; --line:#ccd5de;
+      --box:#f6f8fb; --box-br:#c0cad4; --fwd:#8593a1; --eyebrow:#5f7285;
+      --enc:#2f6fd0; --dec:#1f9d6b; --refine:#8250c8; --hot:#c1741a;
+      --in-bg:#e7eef5; --in-br:#3d5567; --z-bg:#f7ecdb; --z-br:#c1741a; --out-bg:#e2f2ea; --out-br:#1f9d6b;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#141c25; --ink:#e7eef4; --muted:#93a3b2; --line:#28323d;
+        --box:#182029; --box-br:#33404c; --fwd:#7f8d9c; --eyebrow:#8ba0b3;
+        --enc:#5b9bf0; --dec:#35c288; --refine:#b18be6; --hot:#e0a24a;
+        --in-bg:#1b2a36; --in-br:#8aa6bd; --z-bg:#33280f; --z-br:#e0a24a; --out-bg:#12241b; --out-br:#35c288;
+      }
+    }
+    .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace}
+    text{fill:var(--ink)}
+    .sub{fill:var(--muted)}
+    .box{fill:var(--box); stroke:var(--box-br); stroke-width:1.4}
+    .fwd{stroke:var(--fwd); stroke-width:2.2; fill:none}
+  </style>
+  <defs>
+    <marker id="af" viewBox="0 0 8 8" markerWidth="7.5" markerHeight="7.5" refX="6.2" refY="4" orient="auto">
+      <path d="M0,0.5 L7,4 L0,7.5 Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1178" height="662" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="30" y="33" font-size="12" letter-spacing="1.4" class="mono" fill="var(--eyebrow)">CSINET+ · THE LOCKED BACKBONE (Guo et al. 2020)</text>
+  <text x="30" y="58" font-size="17" font-weight="650">Autoencoder data flow: encoder → codeword → decoder (with the RefineNet stack)</text>
+  <text x="30" y="78" font-size="10.5" class="sub">MultiTaskAE passes Nc = Nt = 64 (a 64×64 angle–delay image, 2 real/imag channels).  d = encoded_dim = codeword length.  n_refine_nets = 5 (≤ 8).</text>
+
+  <!-- ================= ENCODER ROW ================= -->
+  <text x="30" y="105" font-size="12.5" font-weight="700" fill="var(--enc)">ENCODER — forward(x)</text>
+  <text x="185" y="105" font-size="10.5" class="sub">compress the CSI image into one short codeword</text>
+
+  <!-- x chip -->
+  <rect x="36" y="116" width="100" height="66" rx="10" fill="var(--in-bg)" stroke="var(--in-br)" stroke-width="1.6"/>
+  <text x="86" y="145" text-anchor="middle" class="mono" font-size="14" font-weight="700">x</text>
+  <text x="86" y="163" text-anchor="middle" font-size="9" class="sub">input CSI</text>
+  <text x="86" y="176" text-anchor="middle" font-size="9" class="sub">(B,2,64,64)</text>
+
+  <!-- conv_block1 -->
+  <rect x="160" y="116" width="160" height="66" rx="10" class="box"/>
+  <text x="240" y="139" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--enc)">conv_block1</text>
+  <text x="240" y="156" text-anchor="middle" class="mono" font-size="10">Conv2d(2,2,k7,p3)</text>
+  <text x="240" y="171" text-anchor="middle" font-size="9.5" class="sub">BN · LeakyReLU(0.3)</text>
+
+  <!-- conv_block2 -->
+  <rect x="344" y="116" width="160" height="66" rx="10" class="box"/>
+  <text x="424" y="139" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--enc)">conv_block2</text>
+  <text x="424" y="156" text-anchor="middle" class="mono" font-size="10">Conv2d(2,2,k7,p3)</text>
+  <text x="424" y="171" text-anchor="middle" font-size="9.5" class="sub">BN · LeakyReLU(0.3)</text>
+
+  <!-- flatten -->
+  <rect x="528" y="116" width="118" height="66" rx="10" class="box"/>
+  <text x="587" y="139" text-anchor="middle" font-size="11.5" font-weight="700">flatten</text>
+  <text x="587" y="156" text-anchor="middle" class="mono" font-size="10">reshape(B,-1)</text>
+  <text x="587" y="171" text-anchor="middle" font-size="9.5" class="sub">→ (B,8192)</text>
+
+  <!-- fc compress -->
+  <rect x="670" y="116" width="168" height="66" rx="10" class="box"/>
+  <text x="754" y="139" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--hot)">fc — compress</text>
+  <text x="754" y="157" text-anchor="middle" class="mono" font-size="11">Linear(8192, d)</text>
+  <text x="754" y="172" text-anchor="middle" font-size="9" class="sub">the ONLY bottleneck</text>
+
+  <!-- z chip -->
+  <rect x="868" y="116" width="118" height="66" rx="10" fill="var(--z-bg)" stroke="var(--z-br)" stroke-width="1.8"/>
+  <text x="927" y="145" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="var(--hot)">z</text>
+  <text x="927" y="163" text-anchor="middle" font-size="9" class="sub">codeword</text>
+  <text x="927" y="176" text-anchor="middle" font-size="9" class="sub">(B, d)</text>
+
+  <!-- encoder arrows -->
+  <path d="M136,149 L158,149" class="fwd" marker-end="url(#af)"/>
+  <path d="M320,149 L342,149" class="fwd" marker-end="url(#af)"/>
+  <path d="M504,149 L526,149" class="fwd" marker-end="url(#af)"/>
+  <path d="M646,149 L668,149" class="fwd" marker-end="url(#af)"/>
+  <path d="M838,149 L866,149" class="fwd" marker-end="url(#af)"/>
+  <text x="412" y="196" text-anchor="middle" font-size="9" class="sub">shape kept (B,2,64,64) — stride 1, pad 3, no pooling</text>
+
+  <!-- ================= BRIDGE: the codeword ================= -->
+  <path d="M927,182 L927,240 L24,240 L24,333 L34,333" fill="none" stroke="var(--hot)" stroke-width="2.8" marker-end="url(#af)"/>
+  <text x="470" y="233" text-anchor="middle" font-size="10.5" class="sub">codeword z (B, encoded_dim) — the ONLY compressed vector; the decoder rebuilds the full CSI from it</text>
+
+  <!-- ================= DECODER ROW ================= -->
+  <text x="46" y="289" font-size="12.5" font-weight="700" fill="var(--dec)">DECODER — forward(z)</text>
+  <text x="205" y="289" font-size="10.5" class="sub">expand the codeword back into a full CSI image, then refine</text>
+
+  <!-- fc expand -->
+  <rect x="36" y="300" width="160" height="66" rx="10" class="box"/>
+  <text x="116" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--dec)">fc — expand</text>
+  <text x="116" y="343" text-anchor="middle" class="mono" font-size="11">Linear(d, 8192)</text>
+  <text x="116" y="358" text-anchor="middle" font-size="9" class="sub">→ (B,8192)</text>
+
+  <!-- reshape -->
+  <rect x="220" y="300" width="140" height="66" rx="10" class="box"/>
+  <text x="290" y="325" text-anchor="middle" font-size="11.5" font-weight="700">reshape</text>
+  <text x="290" y="343" text-anchor="middle" class="mono" font-size="10">(B,2,64,64)</text>
+  <text x="290" y="358" text-anchor="middle" font-size="9" class="sub">back to an image</text>
+
+  <!-- conv_block1 -->
+  <rect x="384" y="300" width="172" height="66" rx="10" class="box"/>
+  <text x="470" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--dec)">conv_block1</text>
+  <text x="470" y="343" text-anchor="middle" class="mono" font-size="10">Conv2d(2,2,k7,p3)</text>
+  <text x="470" y="358" text-anchor="middle" font-size="9.5" class="sub">BN · Tanh</text>
+
+  <!-- RefineNet xN (stacked cards) -->
+  <rect x="592" y="312" width="168" height="66" rx="10" fill="var(--box)" stroke="var(--refine)" stroke-width="1.2" opacity="0.55"/>
+  <rect x="586" y="306" width="168" height="66" rx="10" fill="var(--box)" stroke="var(--refine)" stroke-width="1.2" opacity="0.8"/>
+  <rect x="580" y="300" width="168" height="66" rx="10" fill="var(--box)" stroke="var(--refine)" stroke-width="1.8"/>
+  <text x="664" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--refine)">RefineNet × N</text>
+  <text x="664" y="343" text-anchor="middle" font-size="10" class="sub">N = 5 (≤ 8)</text>
+  <text x="664" y="358" text-anchor="middle" font-size="9" class="sub">residual · Diagram 2</text>
+
+  <!-- normalize -->
+  <rect x="780" y="300" width="182" height="66" rx="10" class="box"/>
+  <text x="871" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--hot)">unit-Frobenius</text>
+  <text x="871" y="343" text-anchor="middle" class="mono" font-size="11">out / ‖out‖_F</text>
+  <text x="871" y="358" text-anchor="middle" font-size="9" class="sub">per sample</text>
+
+  <!-- CSI_hat chip -->
+  <rect x="986" y="300" width="120" height="66" rx="10" fill="var(--out-bg)" stroke="var(--out-br)" stroke-width="1.8"/>
+  <text x="1046" y="329" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="var(--dec)">CSI&#770;</text>
+  <text x="1046" y="347" text-anchor="middle" font-size="9" class="sub">recon</text>
+  <text x="1046" y="360" text-anchor="middle" font-size="9" class="sub">(B,2,64,64)</text>
+
+  <!-- decoder arrows -->
+  <path d="M196,333 L218,333" class="fwd" marker-end="url(#af)"/>
+  <path d="M360,333 L382,333" class="fwd" marker-end="url(#af)"/>
+  <path d="M556,333 L578,333" class="fwd" marker-end="url(#af)"/>
+  <path d="M748,333 L778,333" class="fwd" marker-end="url(#af)"/>
+  <path d="M962,333 L984,333" class="fwd" marker-end="url(#af)"/>
+
+  <!-- ================= CALLOUTS: the two forward methods ================= -->
+  <rect x="36" y="396" width="548" height="236" rx="12" fill="none" stroke="var(--enc)" stroke-width="1.5"/>
+  <text x="56" y="422" font-size="13" font-weight="700" fill="var(--enc)">Encoder.forward(x)</text>
+  <text x="56" y="450" class="mono" font-size="11.5">out = conv_block1(x)      <tspan class="sub"># (B,2,64,64)</tspan></text>
+  <text x="56" y="470" class="mono" font-size="11.5">out = conv_block2(out)    <tspan class="sub"># (B,2,64,64)</tspan></text>
+  <text x="56" y="490" class="mono" font-size="11.5">out = out.reshape(B, -1)  <tspan class="sub"># (B,8192)</tspan></text>
+  <text x="56" y="510" class="mono" font-size="11.5">z   = fc(out)             <tspan fill="var(--hot)"># (B,d) ← compress</tspan></text>
+  <text x="56" y="542" font-size="11" class="sub">Two 7×7 conv blocks (stride 1, pad 3) extract local angle–delay</text>
+  <text x="56" y="560" font-size="11" class="sub">features but KEEP the 2 channels and the full 64×64 — no pooling.</text>
+  <text x="56" y="578" font-size="11" class="sub">ALL the compression is the single <tspan class="mono" fill="var(--ink)">fc</tspan>: 8192 → d. That is the</text>
+  <text x="56" y="596" font-size="11" class="sub">only place information is thrown away — the codeword bottleneck.</text>
+  <text x="56" y="620" font-size="10" class="sub">(This is why `channel_conv` loc-source copies conv_block1/2 but SKIPS this fc — Topic 19.)</text>
+
+  <rect x="608" y="396" width="536" height="236" rx="12" fill="none" stroke="var(--dec)" stroke-width="1.5"/>
+  <text x="628" y="422" font-size="13" font-weight="700" fill="var(--dec)">Decoder.forward(z)</text>
+  <text x="628" y="450" class="mono" font-size="11.5">out = fc(z)                 <tspan class="sub"># (B,8192)</tspan></text>
+  <text x="628" y="470" class="mono" font-size="11.5">out = out.reshape(B,2,64,64)</text>
+  <text x="628" y="490" class="mono" font-size="11.5">out = conv_block1(out)      <tspan class="sub"># Conv·BN·Tanh</tspan></text>
+  <text x="628" y="510" class="mono" font-size="11.5">for k in 1..N: out = refine_k(out)</text>
+  <text x="628" y="530" class="mono" font-size="11.5">out = out / ‖out‖_F         <tspan fill="var(--hot)"># unit-Frobenius</tspan></text>
+  <text x="628" y="560" font-size="11" class="sub">fc expands the codeword back to a 64×64 image; the initial conv</text>
+  <text x="628" y="578" font-size="11" class="sub">shapes it; then N RefineNet blocks progressively clean it. The final</text>
+  <text x="628" y="596" font-size="11" class="sub">per-sample unit-Frobenius scaling matches the normalized targets</text>
+  <text x="628" y="614" font-size="11" class="sub">(Topic 10) so NMSE is comparable.  ▸ RefineNet internals: Diagram 2.</text>
+</svg>

@@ -63,56 +63,37 @@ def dataset_summary(data_dir, meta):
     print("=" * 78 + "\n")
 
 
-def didactic_view(meta, H, xy, los, indoor, i):
-    """Print the stored-data-reconstructable sections of the worked example for UE i."""
+def didactic_view(meta, H, xy, los, indoor, i, logfile=None):
+    """Print (and optionally log) the stored-data-reconstructable worked example for UE i.
+
+    Uses the shared builders in `didactic.py` (same [2]/[3]/[4]/geometry formatting as the
+    live sionna_rt_gen._didactic_dump). [1] the frequency CFR is not stored, so it's a
+    placeholder here. [4] applies the actual data_feed transforms (angular DFT + normalize
+    + log_mag) to show what the model receives.
+    """
+    import didactic as dd
     gnb = np.asarray(meta["gnb_pos"], dtype=np.float64)
     ue_h = float(meta.get("ue_height", 1.5))
     n_rows, n_cols = int(meta["n_tx_rows"]), int(meta["n_tx_cols"])
-    n_taps = int(meta.get("n_taps", H.shape[-1]))
-
     ue = np.array([xy[i, 0], xy[i, 1], ue_h], dtype=np.float64)
-    dist = float(np.linalg.norm(gnb - ue))
-    geo_delay = dist / C
     Hd = H[i]                                   # (64, n_taps) stored delay-domain CSI
-    power = float(np.sum(np.abs(Hd) ** 2))
 
-    opts = np.get_printoptions()
-    # suppress=False -> keep scientific notation: absolute channel gains are ~1e-6
-    # (path loss retained), which suppress=True would round to a misleading 0.000.
-    np.set_printoptions(precision=3, suppress=False, linewidth=110)
-    line = "-" * 78
-    print("=" * 78)
-    print(f"DIDACTIC VIEW (offline, from stored shard)  -  UE index {i}")
-    print("=" * 78)
-    print(f"UE position [X,Y,z]: {ue}  (m)")
-    print(f"gNB position       : {gnb}  (m)")
-    print(f"Euclid. distance   : {dist:8.2f} m     geometric delay = {geo_delay*1e9:7.2f} ns")
-    print(f"LOS flag           : {bool(los[i])}     indoor flag = {bool(indoor[i])}")
-    print(line)
-    print("[1] CFR H_freq (frequency domain): NOT stored - only produced live during")
-    print("    ray tracing. Run with cfg.didactic=True to see it during generation.")
-    print(line)
-    peak = float(np.abs(Hd).max())
-    print(f"[2] H_delay (stored angle/delay CSI)   shape={Hd.shape}  dtype={Hd.dtype}")
-    print(f"    absolute gains (path loss retained, normalize_cfr={meta.get('normalize_cfr')}); "
-          f"peak |H| = {peak:.3e}")
-    print(f"    H_delay[ant0, tap0:4]   = {Hd[0, :4]}")
-    print(f"    |H_delay[ant0, tap0:4]| = {np.abs(Hd[0, :4])}")
-    tap_e = np.sum(np.abs(Hd) ** 2, axis=0)     # energy per tap (summed over antennas)
-    tap_e_db = 10 * np.log10(tap_e / (tap_e.max() + 1e-30) + 1e-12)
-    print(f"    per-tap energy, first 12 (dB rel. peak): {tap_e_db[:12]}")
-    print(f"    (energy-kept-% needs the full {meta.get('n_sub')}-sub response, not stored)")
-    print(line)
-    print(f"[3] Array response at tap 0 over the {n_rows}x{n_cols} UPA "
-          f"(|H_delay[:,0]| reshaped, dB rel. peak):")
-    g = np.abs(Hd[:, 0]).reshape(n_rows, n_cols)
-    g_db = 20 * np.log10(g / (g.max() + 1e-30) + 1e-12)
-    print(np.array2string(g_db, precision=1, floatmode="fixed"))
-    print(f"    cols = azimuth, rows = elevation  -> the 3D-beamforming spatial signature.")
-    print(f"total channel power ||H_delay||_F^2 = {power:.3e} (linear) = "
-          f"{10 * np.log10(power + 1e-30):.1f} dB  [absolute path gain]")
-    print("=" * 78 + "\n")
-    np.set_printoptions(**opts)
+    parts = [
+        dd.format_geometry("DIDACTIC VIEW (offline, from stored shard)",
+                           ue, gnb, los[i], indoor[i], f"UE index {i}"),
+        dd._LINE,
+        "[1] CFR H_freq (frequency domain): NOT stored - only produced live during",
+        "    ray tracing. Run with cfg.didactic=True to see it during generation.",
+        dd.format_delay_section(
+            Hd,
+            f"[2] H_delay (stored angle/delay CSI)   shape={Hd.shape}  dtype={Hd.dtype}\n"
+            f"    absolute gains (path loss retained, normalize_cfr={meta.get('normalize_cfr')})",
+            f"    (energy-kept-% needs the full {meta.get('n_sub')}-sub response, not stored)"),
+        dd.format_array_response(Hd, n_rows, n_cols),
+        dd.format_feed_processed(Hd, n_rows, n_cols),
+        dd._BAR,
+    ]
+    dd.emit("\n".join(parts) + "\n", logfile=logfile)
 
 
 def find_ue(data_dir, kind, rng):
@@ -265,6 +246,12 @@ def main():
     dataset_summary(args.data_dir, meta)
     fig_dir = args.fig_dir or args.data_dir
     rng = np.random.default_rng(args.seed)
+
+    # tee the didactic text to a file next to the dataset (alongside the live
+    # didactic_gen.txt written during generation) so both surfaces are recorded.
+    import didactic
+    os.makedirs(fig_dir, exist_ok=True)
+    didactic.set_logfile(os.path.join(fig_dir, "didactic_inspect.txt"))
 
     if args.compare:
         rows = []

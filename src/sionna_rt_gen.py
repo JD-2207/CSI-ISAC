@@ -68,11 +68,6 @@ class RTSceneConfig:
     #   from a different bearing = triangulation diversity (roadmap multi-gNB lever).
     gnbs: Optional[list] = None
 
-    # --- UE sampling geometry ---
-    sampling: str = "wedge"               # "wedge" (macro sector) | "corridor" (street strip)
-    corridor_x: Tuple[float, float] = (-65.0, 80.0)  # UE x-range  (corridor mode only)
-    corridor_y: Tuple[float, float] = (-8.0, 8.0)    # UE y-range / road half-width (corridor)
-
     # --- Diffuse scattering (Sionna default is 0 -> no diffuse; enable for realism) ---
     enable_scattering: bool = True
     scattering_coefficient: float = 0.5   # S in [0,1]; Lambertian pattern (Sionna default)
@@ -119,41 +114,6 @@ class RTSceneConfig:
     @property
     def n_gnb(self) -> int:
         return len(self.gnb_specs)
-
-
-def canyon_with_cars_config(**overrides) -> RTSceneConfig:
-    """Toy `simple_street_canyon_with_cars` preset for clean RT visualization.
-
-    Scene (probed): ~186 m (x) x 121 m (y); an open E-W road corridor at y~[-10,10]
-    (cars on it) flanked by two building rows at y~[+/-15, +/-35], heights 21/50/29 m.
-    The gNB sits at the canyon mouth (open cross-street gap x<-70), elevated below the
-    rooftops and looking straight down the street, so paths show LOS + symmetric wall
-    reflections + ground/car scattering — each ray cleanly distinguishable.
-
-    Smaller than the Munich macro cell, so: corridor UE sampling on the road, lower
-    interaction depth, and a small toy UE count. Pass keyword overrides as needed.
-    """
-    cfg = RTSceneConfig(
-        scene_name="simple_street_canyon_with_cars",
-        gnb_pos=(-80.0, 0.0, 15.0),       # canyon mouth, centered, below rooftops
-        gnb_azimuth_deg=0.0,              # boresight down the street (+x)
-        gnb_downtilt_deg=5.0,
-        sampling="corridor",
-        corridor_x=(-65.0, 80.0),         # along the open road
-        corridor_y=(-8.0, 8.0),           # road half-width (between building rows)
-        max_depth=8,                      # canyon is small; fewer bounces -> cleaner rays
-        n_ue_total=2000,                  # toy dataset
-        # Cars + diffuse scattering at depth 8 yield ~50k paths/UE, so the
-        # (paths x ant x sc) CFR tensor hits Dr.Jit's 2^32 limit. Keep batch x chunk
-        # small to bound it (more, smaller solver calls -- fine for a toy set).
-        batch_size=5,
-        cfr_chunk=16,
-        roof_zmax=5.0,                    # no roof over the road -> indoor ~ False
-        seed=40,
-    )
-    for k, v in overrides.items():
-        setattr(cfg, k, v)
-    return cfg
 
 
 def munich_2gnb_config(separation_m: float = 150.0,
@@ -371,24 +331,12 @@ def scene_xy_bounds(scene) -> Tuple[np.ndarray, np.ndarray]:
 
 def sample_positions(cfg: RTSceneConfig, scene, n: int,
                      rng: np.random.Generator) -> np.ndarray:
-    """Uniformly sample n UE [X,Y] over the gNB's illuminated region.
+    """Uniformly sample n UE [X,Y] over the gNB's illuminated macro sector.
 
-    Two modes (cfg.sampling):
-      "wedge"    : macro sector — azimuth uniform in [boresight +/- span/2],
-                   radius area-uniform in [r_min, r_max] (Munich-style).
-      "corridor" : street strip — x,y uniform in [corridor_x] x [corridor_y]
-                   (street-canyon-style; keeps UEs on the road, not in buildings).
-    Clipped to scene extent. Building/blocked positions are dropped downstream.
+    Azimuth uniform in [boresight +/- span/2]; radius AREA-uniform in [r_min, r_max]
+    (so UE density is uniform per m^2, not per metre of radius). Clipped to the scene
+    extent. Building/blocked positions are dropped downstream by the zero-power filter.
     """
-    if cfg.sampling == "corridor":
-        x = rng.uniform(cfg.corridor_x[0], cfg.corridor_x[1], size=n)
-        y = rng.uniform(cfg.corridor_y[0], cfg.corridor_y[1], size=n)
-        xy = np.stack([x, y], axis=1).astype(np.float32)
-        lo, hi = scene_xy_bounds(scene)
-        xy[:, 0] = np.clip(xy[:, 0], lo[0], hi[0])
-        xy[:, 1] = np.clip(xy[:, 1], lo[1], hi[1])
-        return xy
-
     az0 = np.deg2rad(cfg.gnb_azimuth_deg)
     half = np.deg2rad(cfg.sector_span_deg / 2.0)
     az = rng.uniform(az0 - half, az0 + half, size=n)
@@ -490,12 +438,16 @@ _DIDACTIC_DONE = False
 
 def _didactic_dump(cfg: RTSceneConfig, paths, h_freq: np.ndarray, h_delay: np.ndarray,
                    ue_xy: np.ndarray, los: np.ndarray, indoor: np.ndarray) -> None:
-    """Print ONE fully worked UE example of the key RT objects and transforms.
+    """Print (and log) ONE fully worked UE example of the key RT objects and transforms.
 
     Didactic + debugging aid: shows how a single UE's geometry maps to the ray-traced
-    paths, the frequency-domain CFR, the IFFT to the delay-domain channel matrix (and
-    why truncating to n_taps is safe), and the per-antenna 8x8 UPA response. Runs once
-    per process (guarded by the module flag) so it never spams the batch loop.
+    paths, the frequency-domain CFR ([1], live-only), the IFFT to the delay-domain
+    channel matrix ([2]) and why truncating to n_taps is safe, the 8x8 UPA response
+    ([3]), and the data_feed processing the model receives ([4]). Runs once per process
+    (guarded by the module flag). Sections [2][3][4] + the geometry header are shared
+    with inspect_dataset via `didactic.py` (single source of truth); [1] and the true
+    energy-kept-% are live-only (need the un-persisted paths + full CFR). Output is
+    tee'd to `didactic.set_logfile(...)` when the runner sets one.
     """
     global _DIDACTIC_DONE
     if _DIDACTIC_DONE:
@@ -507,74 +459,60 @@ def _didactic_dump(cfg: RTSceneConfig, paths, h_freq: np.ndarray, h_delay: np.nd
     i = int(valid[0])
     _DIDACTIC_DONE = True
 
+    import didactic as dd
     gnb = np.array(cfg.gnb_pos, dtype=np.float64)
     ue = np.array([ue_xy[i, 0], ue_xy[i, 1], cfg.ue_height], dtype=np.float64)
-    dist = float(np.linalg.norm(gnb - ue))
-    geo_delay = dist / C
+    geo_delay = float(np.linalg.norm(gnb - ue)) / C
 
-    # Path geometry for this UE (un-normalized delays).
+    # Path geometry for this UE (un-normalized delays) -- live-only.
     _, tau = paths.cir(normalize_delays=False, out_type="numpy")
     tau_i = np.asarray(tau[i]).ravel()
     tau_i = tau_i[np.isfinite(tau_i) & (tau_i > 0)]
     n_paths = int(tau_i.size)
     first_delay = float(tau_i.min()) if n_paths else float("nan")
 
-    Hf = h_freq[i]                              # (64, n_sub) frequency-domain CFR
+    Hf = h_freq[i]                              # (64, n_sub) frequency-domain CFR (live-only)
     Hd = h_delay[i]                             # (64, n_taps) delay-domain (truncated, stored)
 
-    # Full-resolution delay response -> how much energy the n_taps truncation keeps.
-    full_delay = np.fft.ifft(Hf, axis=-1)       # (64, n_sub)
+    # Full-resolution delay response -> how much energy the n_taps truncation keeps (live-only).
+    full_delay = np.fft.ifft(Hf, axis=-1)
     e_total = float(np.sum(np.abs(full_delay) ** 2))
     e_kept = float(np.sum(np.abs(full_delay[:, :cfg.n_taps]) ** 2))
     frac_kept = e_kept / e_total if e_total > 0 else float("nan")
 
-    opts = np.get_printoptions()
-    # suppress=False -> keep scientific notation: absolute channel gains are ~1e-6
-    # (path loss retained when normalize_cfr=False); suppress=True rounds them to 0.000.
-    np.set_printoptions(precision=3, suppress=False, linewidth=110)
-    line = "-" * 78
-    print("\n" + "=" * 78)
-    print("DIDACTIC EXAMPLE  -  one fully worked UE (printed once per run)")
-    print("=" * 78)
-    print(f"UE index in batch  : {i}")
-    print(f"UE position [X,Y,z]: {ue}  (m)")
-    print(f"gNB position       : {gnb}  (m)")
-    print(f"Euclid. distance   : {dist:8.2f} m     geometric delay = {geo_delay*1e9:7.2f} ns")
-    print(f"LOS flag           : {bool(los[i])}     indoor flag = {bool(indoor[i])}")
-    print(line)
-    print(f"RT paths found     : {n_paths}")
-    if n_paths:
-        print(f"first-path delay   : {first_delay*1e9:7.2f} ns   "
-              f"(delta vs geom = {(first_delay-geo_delay)*1e9:+.2f} ns; LOS tol = +/-{cfg.los_tol_ns} ns)")
-        print(f"max delay (spread) : {tau_i.max()*1e9:7.2f} ns")
-    print(line)
-    print(f"[1] CFR  H_freq  (frequency domain)   shape={Hf.shape}  dtype={Hf.dtype}")
-    print(f"    downlink channel per (antenna port, subcarrier); complex gain.")
-    print(f"    absolute gains (path loss retained, normalize_cfr={cfg.normalize_cfr}); "
-          f"peak |H_freq| = {float(np.abs(Hf).max()):.3e}")
-    print(f"    H_freq[ant0, sc0:4]       = {Hf[0, :4]}")
-    print(f"    |H_freq[ant0, sc0:4]|     = {np.abs(Hf[0, :4])}")
-    print(f"    angle(.) [deg]            = {np.angle(Hf[0, :4], deg=True)}")
-    print(line)
-    print(f"[2] H_delay = IFFT_sc(H_freq), truncated to n_taps={cfg.n_taps}   "
-          f"shape={Hd.shape}  dtype={Hd.dtype}")
-    print(f"    this is the stored angle/delay CSI fed to the model.")
-    print(f"    energy in first {cfg.n_taps} taps = {frac_kept*100:6.2f}% "
-          f"of the full {cfg.n_sub}-tap response  (truncation loss = {(1-frac_kept)*100:.2f}%)")
-    tap_e = np.sum(np.abs(Hd) ** 2, axis=0)     # energy per tap (summed over antennas)
-    tap_e_db = 10 * np.log10(tap_e / (tap_e.max() + 1e-30) + 1e-12)
-    print(f"    per-tap energy, first 12 (dB rel. peak): {tap_e_db[:12]}")
-    print(line)
-    print(f"[3] Array response at tap 0 over the {cfg.n_tx_rows}x{cfg.n_tx_cols} UPA "
-          f"(|H_delay[:,0]| reshaped, dB rel. peak):")
-    g = np.abs(Hd[:, 0]).reshape(cfg.n_tx_rows, cfg.n_tx_cols)
-    g_db = 20 * np.log10(g / (g.max() + 1e-30) + 1e-12)
-    print(np.array2string(g_db, precision=1, floatmode="fixed"))
-    print(f"    cols = azimuth, rows = elevation  -> the 3D-beamforming spatial signature.")
-    print(f"total channel power ||H_delay||_F^2 = {power[i]:.3e} (linear) = "
-          f"{10 * np.log10(power[i] + 1e-30):.1f} dB  [absolute path gain]")
-    print("=" * 78 + "\n", flush=True)
-    np.set_printoptions(**opts)                 # restore caller's print settings
+    parts = [dd.format_geometry(
+        "DIDACTIC EXAMPLE (live, during ray tracing)  -  one fully worked UE",
+        ue, gnb, los[i], indoor[i], f"UE index in batch  : {i}")]
+
+    # paths block + [1] live CFR (live-only; not in the shared builders)
+    with np.printoptions(precision=3, suppress=False, linewidth=110):
+        pblock = [dd._LINE, f"RT paths found     : {n_paths}"]
+        if n_paths:
+            pblock += [
+                f"first-path delay   : {first_delay*1e9:7.2f} ns   "
+                f"(delta vs geom = {(first_delay-geo_delay)*1e9:+.2f} ns; LOS tol = +/-{cfg.los_tol_ns} ns)",
+                f"max delay (spread) : {tau_i.max()*1e9:7.2f} ns"]
+        cblock = [dd._LINE,
+                  f"[1] CFR  H_freq  (frequency domain)   shape={Hf.shape}  dtype={Hf.dtype}",
+                  "    downlink channel per (antenna port, subcarrier); complex gain.",
+                  f"    absolute gains (path loss retained, normalize_cfr={cfg.normalize_cfr}); "
+                  f"peak |H_freq| = {float(np.abs(Hf).max()):.3e}",
+                  f"    H_freq[ant0, sc0:4]   = {np.array2string(Hf[0, :4])}",
+                  f"    |H_freq[ant0, sc0:4]| = {np.array2string(np.abs(Hf[0, :4]))}",
+                  f"    angle(.) [deg]        = {np.array2string(np.angle(Hf[0, :4], deg=True))}"]
+    parts.append("\n".join(pblock))
+    parts.append("\n".join(cblock))
+
+    parts.append(dd.format_delay_section(
+        Hd,
+        f"[2] H_delay = IFFT_sc(H_freq), truncated to n_taps={cfg.n_taps}   "
+        f"shape={Hd.shape}  dtype={Hd.dtype}\n    this is the stored angle/delay CSI fed to the model.",
+        f"    energy in first {cfg.n_taps} taps = {frac_kept*100:6.2f}% of the full "
+        f"{cfg.n_sub}-tap response  (truncation loss = {(1-frac_kept)*100:.2f}%)"))
+    parts.append(dd.format_array_response(Hd, cfg.n_tx_rows, cfg.n_tx_cols))
+    parts.append(dd.format_feed_processed(Hd, cfg.n_tx_rows, cfg.n_tx_cols))
+    parts.append(dd._BAR)
+    dd.emit("\n" + "\n".join(parts) + "\n")
 
 
 def generate_batch(scene, solver, freqs, ue_xy: np.ndarray,
@@ -710,9 +648,6 @@ def meta_dict(cfg: RTSceneConfig, scene) -> dict:
         "sector_span_deg": cfg.sector_span_deg,
         "sector_r_min": cfg.sector_r_min,
         "sector_r_max": cfg.sector_r_max,
-        "sampling": cfg.sampling,
-        "corridor_x": list(cfg.corridor_x),
-        "corridor_y": list(cfg.corridor_y),
         "ue_height": cfg.ue_height,
         "enable_scattering": cfg.enable_scattering,
         "scattering_coefficient": cfg.scattering_coefficient,

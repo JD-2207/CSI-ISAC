@@ -104,9 +104,9 @@ def _rzf_sumrate_torch(Htrue, Hhat, snr_lin, eps=1e-6):
     W = Hhat @ torch.linalg.inv(HhH + reg * eyeK)        # (G,Nt,K)
     pw = (W.abs() ** 2).sum(dim=(1, 2), keepdim=True) + 1e-12
     W = W * torch.sqrt(snr_lin / pw)                     # total power = snr
-    Geff = Htrue.conj().transpose(-1, -2) @ W            # (G,K,K): h_k^H w_j
-    sig = Geff.diagonal(dim1=-2, dim2=-1).abs() ** 2     # (G,K)
-    interf = (Geff.abs() ** 2).sum(dim=-1) - sig         # (G,K)
+    Heff = Htrue.conj().transpose(-1, -2) @ W            # (G,K,K): h_k^H w_j
+    sig = Heff.diagonal(dim1=-2, dim2=-1).abs() ** 2     # (G,K)
+    interf = (Heff.abs() ** 2).sum(dim=-1) - sig         # (G,K)
     sinr = sig / (interf + 1.0)
     return torch.log2(1.0 + sinr).sum(dim=-1)            # (G,)
 
@@ -370,8 +370,7 @@ def train_multitask(data_dir, encoded_dim=256, epochs=120, lr=1e-3, batch_size=3
                     tx_power_dbm=None, noise_floor_dbm=None, noise_figure_db=7.0,
                     training_schedule="joint", staged_splits=(0.4, 0.2, 0.4),
                     staged_ft_lr_factor=0.1, loc_fourier_features=0, loc_fourier_scale=10.0,
-                    loc_loss="mse", self_aided=False, self_aided_aux_weight=0.5,
-                    self_aided_gate_scale=0.15, loc_sigma_weight=1.0,
+                    loc_loss="mse", loc_sigma_weight=1.0,
                     loc_contrast_weight=0.0, loc_contrast_mode="distance",
                     loc_contrast_margin=0.3,
                     split_mode="random", split_block_m=25.0, split_margin_m=5.0,
@@ -403,19 +402,10 @@ def train_multitask(data_dir, encoded_dim=256, epochs=120, lr=1e-3, batch_size=3
     assert loc_loss in ("mse", "nll", "nll_decoupled")
     assert csi_repr in ("explicit", "precoding")
     assert recon_loss in ("nmse", "sgcs")
-    # self-aided ISAC (roadmap #1) needs the probabilistic head for its gate; it
-    # forces a probabilistic loc loss so round-1 sigma exists to gate the prior.
-    # Default to the DECOUPLED variant (MSE mean-balance + detached sigma head),
-    # which keeps recon<->loc conditioned (raw NLL's large scale collapses recon).
-    if self_aided:
-        assert task == "joint", "self_aided requires task='joint' (both heads in the loop)"
-        if loc_loss == "mse":
-            loc_loss = "nll_decoupled"
-    # external_prior (roadmap #1, EXTERNAL-info counterpart): a genuine coarse position
-    # prior fed in for the joint task. Mutually exclusive with self_aided.
+    # external_prior (roadmap #1): a genuine coarse external position prior
+    # (e.g. noisy GPS) fed in for the joint task.
     if external_prior:
         assert task == "joint", "external_prior requires task='joint'"
-        assert not self_aided, "external_prior and self_aided are mutually exclusive"
     # nll / nll_decoupled need the probabilistic head (mean + log-variance outputs);
     # nll_decoupled additionally puts sigma on a detached passive head.
     loc_prob = loc_loss in ("nll", "nll_decoupled")
@@ -482,8 +472,6 @@ def train_multitask(data_dir, encoded_dim=256, epochs=120, lr=1e-3, batch_size=3
                       loc_source=loc_source, code_bits=code_bits,
                       loc_fourier_features=loc_fourier_features,
                       loc_fourier_scale=loc_fourier_scale, loc_prob=loc_prob,
-                      self_aided=self_aided,
-                      self_aided_gate_scale=self_aided_gate_scale,
                       loc_sigma_detached=loc_sigma_detached,
                       external_prior=external_prior, prior_residual=prior_residual).to(device)
     # per-coord normalized noise std for the external GPS prior (= gps_sigma_m meters)
@@ -578,15 +566,6 @@ def train_multitask(data_dir, encoded_dim=256, epochs=120, lr=1e-3, batch_size=3
                 l_sigma = gaussian_nll(out["xy"].detach(), out["xy_logvar"], xy)
             else:                                 # plain MSE point estimate
                 l_loc = F.mse_loss(out["xy"], xy)
-            if self_aided:                        # anchor the round-1 estimate (it feeds the prior)
-                l_rec = l_rec + self_aided_aux_weight * nmse_per_sample(out["csi_r1"], ch).mean()
-                if loc_loss == "nll_decoupled":
-                    l_loc = l_loc + self_aided_aux_weight * F.mse_loss(out["xy_r1"], xy)
-                    l_sigma = l_sigma + self_aided_aux_weight * gaussian_nll(
-                        out["xy_r1"].detach(), out["xy_logvar_r1"], xy)
-                else:
-                    l_loc = l_loc + self_aided_aux_weight * gaussian_nll(
-                        out["xy_r1"], out["xy_logvar_r1"], xy)
 
             if task == "recon":
                 loss = l_rec
@@ -665,8 +644,6 @@ def train_multitask(data_dir, encoded_dim=256, epochs=120, lr=1e-3, batch_size=3
                                         loc_fourier_scale=loc_fourier_scale,
                                         loc_prob=loc_prob, loc_loss=loc_loss,
                                         loc_sigma_detached=loc_sigma_detached,
-                                        self_aided=self_aided,
-                                        self_aided_gate_scale=self_aided_gate_scale,
                                         loc_contrast_weight=loc_contrast_weight,
                                         loc_contrast_mode=loc_contrast_mode,
                                         loc_contrast_margin=loc_contrast_margin,
@@ -777,21 +754,10 @@ if __name__ == "__main__":
                     help="loc loss: mse=point regression (default); nll=coupled Gaussian "
                          "NLL (mean+sigma share the head -- large NLL scale can collapse "
                          "recon under fixed weighting); nll_decoupled=MSE mean-balance + "
-                         "detached sigma head (keeps recon<->loc conditioned; recommended "
-                         "for self_aided)")
+                         "detached sigma head (keeps recon<->loc conditioned))")
     ap.add_argument("--loc_sigma_weight", type=float, default=1.0,
                     help="nll_decoupled: weight on the detached sigma-fitting term (only "
                          "updates the passive logvar head; no effect on recon<->loc balance)")
-    ap.add_argument("--self_aided", action="store_true",
-                    help="roadmap #1: GPS-free self-aided ISAC. 2nd refinement round "
-                         "feeds the confidence-gated round-1 position back as a coarse "
-                         "prior into decoder+loc head. Forces --loc_loss nll, task=joint")
-    ap.add_argument("--self_aided_aux_weight", type=float, default=0.5,
-                    help="self_aided: weight of the round-1 anchor loss (keeps the "
-                         "fed-back prior estimate accurate)")
-    ap.add_argument("--self_aided_gate_scale", type=float, default=0.15,
-                    help="self_aided: confidence-gate scale sigma0 (normalized units); "
-                         "round-1 estimates with sigma>>sigma0 are discounted toward centre")
     ap.add_argument("--loc_contrast_weight", type=float, default=0.0,
                     help="channel-charting/contrastive spatial loss weight on the loc "
                          "embedding (0=off). Makes latent-distance ~ spatial-distance to "
@@ -836,9 +802,7 @@ if __name__ == "__main__":
         training_schedule=args.training_schedule, staged_splits=tuple(args.staged_splits),
         staged_ft_lr_factor=args.staged_ft_lr_factor,
         loc_fourier_features=args.loc_fourier_features, loc_fourier_scale=args.loc_fourier_scale,
-        loc_loss=args.loc_loss, self_aided=args.self_aided,
-        self_aided_aux_weight=args.self_aided_aux_weight,
-        self_aided_gate_scale=args.self_aided_gate_scale,
+        loc_loss=args.loc_loss,
         loc_sigma_weight=args.loc_sigma_weight,
         loc_contrast_weight=args.loc_contrast_weight,
         loc_contrast_mode=args.loc_contrast_mode,

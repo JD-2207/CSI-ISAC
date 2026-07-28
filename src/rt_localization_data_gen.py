@@ -66,6 +66,12 @@ cfg = RTSceneConfig(
 out_dir = os.path.join(DATA_ROOT, f"rt_{cfg.scene_name}_{cfg.n_tx}ant_{cfg.n_ue_total}ue")
 os.makedirs(out_dir, exist_ok=True)
 
+# Record the live didactic dump to ONE file next to the dataset. After generation
+# we append offline LOS/NLOS views (see end of script) to the SAME file, so each
+# dataset gets a single self-contained didactic.txt.
+import didactic
+didactic.set_logfile(os.path.join(out_dir, "didactic.txt"))
+
 #%% [SIONNA ENV] Scene preview — general view of the loaded scene (before generation)
 # Lightweight aerial + top-down renders of the scene, gNB, and a sample of candidate UE
 # positions, so the deployment can be eyeballed before the long ray-tracing run.
@@ -130,3 +136,24 @@ with open(os.path.join(out_dir, "meta.json"), "w") as f:
     json.dump(meta, f, indent=2)
 print("meta.json written:")
 print(json.dumps(meta, indent=2))
+
+#%% Append offline LOS/NLOS didactic views to the SAME didactic.txt (one file per
+# dataset). The live dump (during generation) only caught the first valid UE — usually
+# NLOS in Munich — so we add a stored-shard LOS example (and an NLOS one) for a complete,
+# self-contained record. Reuses inspect_dataset's finders; guarded so a finished run is
+# never lost to a formatting hiccup.
+try:
+    from inspect_dataset import didactic_view, find_ue, load_shard
+    rng_dv = np.random.default_rng(0)
+    for kind in ("los", "nlos"):
+        m = find_ue(out_dir, kind, rng_dv)
+        if m is None:
+            didactic.emit(f"\n>>> OFFLINE {kind.upper()} example: none in dataset <<<")
+            continue
+        si, li = m
+        Hs, xys, loss, indoors, _ = load_shard(out_dir, si)
+        didactic.emit(f"\n>>> OFFLINE {kind.upper()} example (stored shard {si}, UE {li}) <<<")
+        didactic_view(meta, Hs, xys, loss, indoors, li)   # emit -> same didactic.txt
+    print(f"didactic.txt written -> {os.path.join(out_dir, 'didactic.txt')}")
+except Exception as e:
+    print(f"  (offline didactic consolidation skipped: {e})")

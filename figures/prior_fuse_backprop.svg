@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 620" width="1160" height="620" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="ttl">Training the external-prior residual fuse: forward values and backward gradients</title>
+  <desc id="desc">Forward: z (encoder codeword) and prior go into prior_fuse (Linear 259 to 256, ReLU, Linear 256 to 256) producing delta; the plus node adds z_dec = z + delta; the decoder reconstructs CSI_hat; the loss L_rec = NMSE is computed downstream. Backward: the gradient of L_rec flows back through the decoder to z_dec, then the plus node COPIES it unchanged to both inputs (to z via the skip, and to delta), and from delta the chain rule carries it back through prior_fuse's layers, updating every prior_fuse weight. Zero-init subtlety: the last Linear starts at 0 so delta is 0 in the forward pass (z_dec equals z, the baseline), but its gradient is nonzero so prior_fuse begins learning immediately.</desc>
+  <style>
+    :root{
+      --panel:#ffffff; --ink:#18222c; --muted:#5a6875; --line:#ccd5de;
+      --box:#f6f8fb; --box-br:#c0cad4; --star-bg:#e7eef5; --star-br:#3d5567;
+      --fwd:#7c8a99; --grad:#2f6fd0; --recon:#1f9d6b; --warn:#cf3b46; --eyebrow:#5f7285;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#141c25; --ink:#e7eef4; --muted:#93a3b2; --line:#28323d;
+        --box:#182029; --box-br:#33404c; --star-bg:#1b2a36; --star-br:#8aa6bd;
+        --fwd:#7f8d9c; --grad:#5b9bf0; --recon:#35c288; --warn:#e85a63; --eyebrow:#8ba0b3;
+      }
+    }
+    .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace}
+    text{fill:var(--ink)}
+    .sub{fill:var(--muted)}
+    .box{fill:var(--box); stroke:var(--box-br); stroke-width:1.4}
+    .fwd{stroke:var(--fwd); stroke-width:2.2; fill:none}
+    .grad{stroke:var(--grad); stroke-width:2.2; fill:none; stroke-dasharray:7 5}
+  </style>
+  <defs>
+    <marker id="af" viewBox="0 0 8 8" markerWidth="7.5" markerHeight="7.5" refX="6.2" refY="4" orient="auto">
+      <path d="M0,0.5 L7,4 L0,7.5 Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1158" height="618" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="30" y="34" font-size="12" letter-spacing="1.4" class="mono" fill="var(--eyebrow)">EXTERNAL-PRIOR · RESIDUAL FUSE — TRAINING (FORWARD + BACKWARD)</text>
+  <text x="30" y="60" font-size="17" font-weight="650">How the gradient reaches prior_fuse: the "+" node, and the loss downstream</text>
+
+  <!-- ===================== FORWARD (grey) ===================== -->
+  <!-- z -->
+  <rect x="40" y="132" width="92" height="40" rx="9" class="box"/>
+  <text x="86" y="150" text-anchor="middle" class="mono" font-size="14">z</text>
+  <text x="86" y="165" text-anchor="middle" font-size="9" class="sub">encoder out (B,256)</text>
+  <!-- prior -->
+  <rect x="40" y="306" width="92" height="40" rx="9" class="box"/>
+  <text x="86" y="324" text-anchor="middle" class="mono" font-size="13">prior</text>
+  <text x="86" y="339" text-anchor="middle" font-size="9" class="sub">[x,y,conf] (B,3)</text>
+
+  <!-- prior_fuse -->
+  <rect x="160" y="288" width="330" height="72" rx="11" class="box"/>
+  <text x="176" y="310" font-size="12.5" font-weight="700">prior_fuse  <tspan class="sub" font-weight="400">input = cat([z, prior]) → (B,259)</tspan></text>
+  <text x="176" y="335" class="mono" font-size="12">Linear(259,256) → ReLU → Linear(256,256)</text>
+  <text x="176" y="352" class="mono sub" font-size="10">last Linear zero-init</text>
+
+  <!-- z -> fuse (top) -->
+  <path d="M86,172 L86,266 L240,266 L240,288" class="fwd" marker-end="url(#af)"/>
+  <!-- prior -> fuse (left) -->
+  <path d="M132,326 L160,326" class="fwd" marker-end="url(#af)"/>
+
+  <!-- delta -->
+  <rect x="519" y="306" width="94" height="40" rx="9" class="box"/>
+  <text x="566" y="324" text-anchor="middle" class="mono" font-size="12">delta</text>
+  <text x="566" y="339" text-anchor="middle" font-size="9" class="sub">(B,256)</text>
+  <path d="M490,326 L517,326" class="fwd" marker-end="url(#af)"/>
+
+  <!-- sum node -->
+  <circle cx="566" cy="152" r="18" fill="var(--star-bg)" stroke="var(--star-br)" stroke-width="2"/>
+  <text x="566" y="158" text-anchor="middle" font-size="18" font-weight="700">+</text>
+  <!-- delta -> sum (up) -->
+  <path d="M566,306 L566,172" class="fwd" marker-end="url(#af)"/>
+  <text x="576" y="250" font-size="10" class="sub">delta</text>
+  <!-- z skip -> sum -->
+  <path d="M132,152 L546,152" class="fwd" marker-end="url(#af)"/>
+  <text x="300" y="144" text-anchor="middle" font-size="10.5" class="sub">z  (skip connection)</text>
+
+  <!-- z_dec -->
+  <rect x="600" y="132" width="104" height="40" rx="9" fill="var(--star-bg)" stroke="var(--star-br)" stroke-width="1.6"/>
+  <text x="652" y="150" text-anchor="middle" class="mono" font-size="13" font-weight="700">z_dec</text>
+  <text x="652" y="165" text-anchor="middle" font-size="9" class="sub">= z + delta  (B,256)</text>
+  <path d="M584,152 L600,152" class="fwd" marker-end="url(#af)"/>
+
+  <!-- decoder -->
+  <rect x="724" y="128" width="112" height="48" rx="10" class="box"/>
+  <text x="780" y="150" text-anchor="middle" font-size="13" font-weight="600">decoder</text>
+  <text x="780" y="166" text-anchor="middle" font-size="9" class="sub">Head A</text>
+  <path d="M704,152 L724,152" class="fwd" marker-end="url(#af)"/>
+
+  <!-- L_rec -->
+  <rect x="858" y="130" width="176" height="44" rx="22" fill="none" stroke="var(--recon)" stroke-width="2"/>
+  <text x="946" y="149" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--recon)">L_rec = NMSE</text>
+  <text x="946" y="165" text-anchor="middle" font-size="9.5" class="sub">(CSI&#770;, ch)</text>
+  <path d="M836,152 L858,152" class="fwd" marker-end="url(#af)"/>
+  <text x="847" y="122" text-anchor="middle" font-size="9" class="sub">CSI&#770;</text>
+
+  <!-- ===================== BACKWARD (blue dashed) ===================== -->
+  <!-- L_rec -> sum -->
+  <path d="M946,192 L946,210 L590,210 L590,172" class="grad" marker-end="url(#af)"/>
+  <text x="770" y="204" text-anchor="middle" font-size="10.5" class="mono" fill="var(--grad)">∂L_rec/∂z_dec  (back through decoder)</text>
+  <!-- sum copies to z (skip) -->
+  <path d="M548,164 L150,164 L150,150" class="grad" marker-end="url(#af)"/>
+  <text x="330" y="178" text-anchor="middle" font-size="10.5" class="mono" fill="var(--grad)">= ∂L/∂z   (copied to the skip)</text>
+  <!-- sum copies to delta -->
+  <path d="M552,166 L520,196 L520,300" class="grad" marker-end="url(#af)"/>
+  <text x="470" y="250" font-size="10.5" class="mono" fill="var(--grad)">= ∂L/∂delta</text>
+  <!-- delta -> fuse (chain rule) -->
+  <path d="M517,340 L492,340" class="grad" marker-end="url(#af)"/>
+
+  <!-- ===================== CALLOUTS ===================== -->
+  <rect x="40" y="400" width="540" height="150" rx="12" fill="none" stroke="var(--grad)" stroke-width="1.5"/>
+  <text x="60" y="426" font-size="13" font-weight="700" fill="var(--grad)">The "+" node in the backward pass</text>
+  <text x="60" y="452" font-size="12" class="sub">A sum <tspan class="mono" fill="var(--ink)">z_dec = z + delta</tspan> has derivative 1 w.r.t. BOTH inputs:</text>
+  <text x="60" y="474" font-size="12" class="mono">∂(a+b)/∂a = ∂(a+b)/∂b = 1</text>
+  <text x="60" y="500" font-size="12" class="sub">So backward simply <tspan fill="var(--ink)" font-weight="600">COPIES the incoming gradient</tspan> ∂L/∂z_dec</text>
+  <text x="60" y="520" font-size="12" class="sub">unchanged to <tspan class="mono" fill="var(--ink)">z</tspan> (skip) and to <tspan class="mono" fill="var(--ink)">delta</tspan>. From delta the chain rule carries</text>
+  <text x="60" y="540" font-size="12" class="sub">it back through the layers → ∂L/∂w for every <tspan class="mono" fill="var(--ink)">prior_fuse</tspan> weight.</text>
+
+  <rect x="600" y="400" width="518" height="150" rx="12" fill="none" stroke="var(--warn)" stroke-width="1.5"/>
+  <text x="620" y="426" font-size="13" font-weight="700" fill="var(--warn)">Zero-init subtlety (output 0 ≠ gradient 0)</text>
+  <text x="620" y="452" font-size="12" class="sub">The last Linear starts at 0, so in the FORWARD pass</text>
+  <text x="620" y="472" font-size="12" class="sub"><tspan class="mono" fill="var(--ink)">delta = 0</tspan> and <tspan class="mono" fill="var(--ink)">z_dec = z</tspan> — identical to the baseline.</text>
+  <text x="620" y="498" font-size="12" class="sub">But its gradient <tspan class="mono" fill="var(--ink)">∂L/∂W₂ = ∂L/∂delta · inputᵀ</tspan> is NOT</text>
+  <text x="620" y="518" font-size="12" class="sub">zero — so <tspan fill="var(--ink)" font-weight="600">prior_fuse starts learning from step 1</tspan>,</text>
+  <text x="620" y="538" font-size="12" class="sub">growing the correction away from zero (<tspan class="mono" fill="var(--ink)">w ← w − η ∂L/∂w</tspan>).</text>
+
+  <text x="60" y="576" font-size="11" class="sub">Note: <tspan class="mono" fill="var(--ink)">L_loc</tspan> also sends gradient into <tspan class="mono" fill="var(--ink)">z</tspan> (the loc head reads z + prior), but NOT through the "+" — that branch is omitted here for focus.</text>
+</svg>

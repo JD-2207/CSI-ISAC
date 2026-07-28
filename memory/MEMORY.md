@@ -1,7 +1,10 @@
 - [Thesis project](thesis-project.md) — multi-task CSI feedback + UE localization, Sionna 2.0.1 RT Munich, 8×8 UPA
+- [Walkthrough explanations go in the doc](walkthrough-explanations-in-doc.md) — teaching answers → write INTO thesis_code_walkthrough_QA.md in LaTeX, not terminal-only
+- [Sensitivity-cut experiment](sensitivity-cut-experiment.md) — power-limited coverage cut; trims sub-SNR UEs → loc p90 tail −12/−14m, p50 robust; headline not an artifact; exp_sensitivity_cut.py
 - [RT data-gen progress](rt-datagen-progress.md) — plan steps 1-2 done; sionna_rt_gen.py + runner; first 203-UE Munich dataset w/ indoor labels
 - [Canyon toy scene](canyon-toy-scene.md) — simple_street_canyon_with_cars corridor preset for clean ray-tracing viz; ~all-LOS; complements Munich (planned alt train/test scene)
 - [Viz/debug tooling progress](viz-debug-tooling-progress.md) — 2026-06-12: didactic dump + inspect_dataset.py, scene figures (los/sector/preview), JupyterLab fix, tri-sector plan (designed not built)
+- [exp/ folder walkthrough](exp-folder-walkthrough.md) — all 65 src/exp scripts documented as Topics 34-75 in thesis_code_walkthrough_QA.md (extend from Topic 76)
 - [Beamforming eval deliverable](beamforming-eval-deliverable.md) — headline final result: DL-recon CSI → beamforming gain/rate vs baselines
 - [Matched-overhead classical-vs-DL](matched-overhead-classical-vs-dl.md) — §4c thesis arc: faithful eType-II matches/beats MSE-DL on matched MU-MIMO sum-rate; NMSE↛sum-rate (2605.08628); flow-decoder COMPLETE NEGATIVE; sum-rate-vs-K (2026-06-21): Munich useful K≈8–16, eType-II≥DL at every K, DL≫CS-OMP more with K
 - [Code-vs-literature audit](code-vs-literature-audit.md) — verifications for thesis methods: RZF precoder (Peel 2005), angular-delay basis (CsiNet/Type-II 2D-DFT), link budget (UMa sanity), denoising-AE, flow-decoder faithfulness vs 2605.08628

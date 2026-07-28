@@ -143,9 +143,9 @@ class LocHead(nn.Module):
     instead of a point estimate. forward then returns a (mean, logvar) tuple.
     Default False = point regression (unchanged behavior / byte-identical head).
 
-    `prior_dim` > 0 appends a `prior_dim`-vector (a coarse fed-back position prior,
-    see MultiTaskAE self-aided ISAC) to the head input. Default 0 = no prior
-    (unchanged head).
+    `prior_dim` > 0 appends a `prior_dim`-vector (a coarse external position prior
+    [x, y, conf], see MultiTaskAE external_prior) to the head input. Default 0 = no
+    prior (unchanged head).
 
     `sigma_detached` (only with loc_prob): the log-variance comes from a SEPARATE
     head that reads the feature DETACHED, instead of sharing the mean's final layer.
@@ -228,7 +228,7 @@ class MultiTaskAE(nn.Module):
                  loc_hidden=(256, 128), use_magnitude=True, loc_dropout=0.0,
                  loc_source="bottleneck", out_activation="sigmoid", code_bits=None,
                  loc_fourier_features=0, loc_fourier_scale=10.0, loc_prob=False,
-                 self_aided=False, self_aided_gate_scale=0.15, loc_sigma_detached=False,
+                 loc_sigma_detached=False,
                  external_prior=False, prior_residual=False):
         super().__init__()
         # code_bits: if set, the bottleneck is sigmoid-bounded then uniformly
@@ -242,34 +242,21 @@ class MultiTaskAE(nn.Module):
         if loc_source == "decoder" and backbone != "csinet":
             raise NotImplementedError("loc_source='decoder' only for csinet backbone")
 
-        # self-aided ISAC: a 2nd refinement round feeds the confidence-gated
-        # round-1 position estimate back as a coarse prior into BOTH decoder and
-        # loc head (GPS-free version of FLnet's external-GPS prior; roadmap #1).
-        # Needs the probabilistic head (the gate reads round-1 sigma) and the
-        # bottleneck loc source (round-2 reads the codeword, not decoder feats).
-        self.self_aided = self_aided
-        self.self_aided_gate_scale = self_aided_gate_scale
         # external_prior: feed a GENUINE external coarse-position prior ([x, y, conf],
-        # e.g. noisy GPS) into the decoder + loc head in a single pass -- the
-        # EXTERNAL-information counterpart of self_aided (roadmap #1). Tests whether
-        # independent side-info helps where a self-DERIVED prior was redundant.
-        # Mutually exclusive with self_aided; reuses the same prior_fuse + loc-head hook.
+        # e.g. noisy GPS) into the decoder + loc head in a single pass (FLnet-style
+        # side-info fusion; roadmap #1). Tests whether independent side-info helps
+        # localization/recon. (A self-DERIVED prior variant was evaluated and dropped:
+        # it was redundant with the codeword -- NEGATIVE result, see thesis roadmap #1.)
         self.external_prior = external_prior
         # prior_residual: predict the position as prior_xy + learned_delta (delta zero-init
         # => untrained == pure prior passthrough), instead of regressing xy from a concat
         # where the prior is just 3 of ~259 features (which floors a perfect prior at ~7 m).
         # Lets an accurate external prior dominate; CSI only supplies the correction.
         self.prior_residual = prior_residual and external_prior
-        if self_aided and external_prior:
-            raise ValueError("self_aided and external_prior are mutually exclusive")
-        if self_aided:
-            if loc_source != "bottleneck":
-                raise NotImplementedError("self_aided requires loc_source='bottleneck'")
-            loc_prob = True                         # gate needs round-1 (mu, sigma)
         if external_prior and loc_source != "bottleneck":
             raise NotImplementedError("external_prior requires loc_source='bottleneck'")
-        # 3-vector prior = [x, y, confidence] (self-derived under self_aided, external otherwise)
-        self._prior_dim = 3 if (self_aided or external_prior) else 0
+        # 3-vector prior = [x, y, confidence] (external coarse-position side-info)
+        self._prior_dim = 3 if external_prior else 0
 
         self.backbone = backbone
         if backbone == "csinet":
@@ -317,15 +304,15 @@ class MultiTaskAE(nn.Module):
             nn.init.zeros_(self.loc_head.mlp[-1].weight)
             nn.init.zeros_(self.loc_head.mlp[-1].bias)
         # decoder-side prior fusion: residual map (z, prior) -> delta added to z.
-        # Last layer zero-init so at init round-2 z_dec == z (baseline-equivalent
-        # start; the refinement is learned from there).
-        if self_aided or external_prior:
+        # Last layer zero-init so at init z_dec == z (baseline-equivalent start;
+        # the refinement is learned from there).
+        if external_prior:
             self.prior_fuse = nn.Sequential(
                 nn.Linear(encoded_dim + self._prior_dim, encoded_dim),
                 nn.ReLU(inplace=True), nn.Linear(encoded_dim, encoded_dim))
             nn.init.zeros_(self.prior_fuse[-1].weight)
             nn.init.zeros_(self.prior_fuse[-1].bias)
-        _tag = ",self_aided" if self_aided else (",external_prior" if external_prior else "")
+        _tag = ",external_prior" if external_prior else ""
         self.name = f"MultiTaskAE[{backbone},{loc_source}{_tag}]"
 
         self._feat = None
@@ -339,8 +326,6 @@ class MultiTaskAE(nn.Module):
         z = self.encoder(x)
         if self.code_bits:                         # sigmoid-bound + uniform quantize (STE)
             z = quantize_ste(torch.sigmoid(z), self.code_bits)
-        if self.self_aided:
-            return self._forward_self_aided(x, z, mag)
         if self.external_prior:
             return self._forward_external_prior(x, z, mag, prior)
         csi = self.decoder(z)
@@ -359,39 +344,13 @@ class MultiTaskAE(nn.Module):
         xy = self.loc_head(loc_in, mag)
         return {"z": z, "csi": csi, "xy": xy, "loc_emb": self.loc_head._emb}
 
-    def _forward_self_aided(self, x, z, mag):
-        """Two-round closed loop. Round 1 estimates (mu1, sigma1) with no prior;
-        the confidence-gated mu1 is fed back as a coarse prior into the decoder
-        and loc head for the refined round 2. Primary outputs (csi/xy/xy_logvar)
-        are the REFINED round-2 results so eval/loss pick them up unchanged; the
-        round-1 outputs are exposed (`*_r1`) for the auxiliary anchor loss."""
-        B = x.shape[0]
-        # round 1: uninformed prior = scene centre, zero confidence
-        neutral = z.new_tensor([0.5, 0.5, 0.0]).expand(B, 3)
-        csi1 = self.decoder(z)
-        mu1, logvar1 = self.loc_head(z, mag, prior=neutral)
-        # confidence gate: g in (0,1], high when round-1 sigma is small. Pull the
-        # prior toward the scene centre (neutral) when uncertain, so a low-quality
-        # round-1 estimate cannot mislead round 2.
-        sig1 = torch.exp(0.5 * logvar1).mean(dim=1, keepdim=True)        # norm-unit sigma
-        g = torch.exp(-(sig1 / self.self_aided_gate_scale) ** 2)         # (B,1)
-        mu1_gated = g * mu1 + (1.0 - g) * 0.5
-        prior = torch.cat([mu1_gated, g], dim=1)                         # (B,3)
-        # round 2: inject the prior into decoder (residual) and loc head
-        z_dec = z + self.prior_fuse(torch.cat([z, prior], dim=1))
-        csi2 = self.decoder(z_dec)
-        mu2, logvar2 = self.loc_head(z, mag, prior=prior)
-        return {"z": z, "csi": csi2, "xy": mu2, "xy_logvar": logvar2,
-                "csi_r1": csi1, "xy_r1": mu1, "xy_logvar_r1": logvar1, "gate_g": g,
-                "loc_emb": self.loc_head._emb}
-
     def _forward_external_prior(self, x, z, mag, prior):
         """Single pass with a GENUINE external coarse-position prior (prior=[x, y, conf]
         in normalized coords, e.g. noisy GPS). The prior is fused into the decoder via
         the zero-init residual (untrained == baseline) and appended to the loc-head
-        input -- identical machinery to self_aided, but the prior carries INDEPENDENT
-        information instead of being re-derived from the codeword. The caller supplies
-        the prior (the noise model / GPS sigma lives in the training loop)."""
+        input; the prior carries INDEPENDENT information (external side-info, not
+        re-derived from the codeword). The caller supplies the prior (the noise model /
+        GPS sigma lives in the training loop)."""
         if prior is None:
             raise ValueError("external_prior=True but no prior passed to forward()")
         z_dec = z + self.prior_fuse(torch.cat([z, prior], dim=1))

@@ -135,9 +135,9 @@ def mu_sumrate(H_af, sel_beam, W, groups, snr_lin, sc_stride=4, hybrid=False):
                 Wp = B.copy()                            # analog only
             pw = np.sum(np.abs(Wp) ** 2) + 1e-12
             Wp = Wp * np.sqrt(snr_lin / pw)              # total power = P, noise = 1
-            Geff = np.conj(Ht).T @ Wp                    # (K, K): h_k^H w_j
-            sig = np.abs(np.diag(Geff)) ** 2
-            interf = (np.abs(Geff) ** 2).sum(axis=1) - sig
+            Heff = np.conj(Ht).T @ Wp                    # (K, K): h_k^H w_j
+            sig = np.abs(np.diag(Heff)) ** 2
+            interf = (np.abs(Heff) ** 2).sum(axis=1) - sig
             rates.append(np.sum(np.log2(1.0 + sig / (interf + 1.0))))
     return float(np.mean(rates))
 

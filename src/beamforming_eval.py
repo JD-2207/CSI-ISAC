@@ -116,8 +116,6 @@ def load_model(ckpt_path, device, backbone="csinet", n_refine_nets=5):
         loc_fourier_scale=cfg.get("loc_fourier_scale", 10.0),
         loc_prob=cfg.get("loc_prob", False),
         loc_sigma_detached=cfg.get("loc_sigma_detached", False),
-        self_aided=cfg.get("self_aided", False),
-        self_aided_gate_scale=cfg.get("self_aided_gate_scale", 0.15),
     ).to(device)
     net.load_state_dict(ck["model"])
     net.eval()

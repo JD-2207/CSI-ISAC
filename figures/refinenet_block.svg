@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 566" width="1060" height="566" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="ttl">RefineNet: one residual refinement block, the plus in CsiNet+</title>
+  <desc id="desc">A RefineNet block takes input x of shape (B,2,64,64). The main path: conv1 is Conv2d(2 to 8, kernel 7, pad 3) with BatchNorm and LeakyReLU 0.3 giving (B,8,64,64); conv2 is Conv2d(8 to 16, kernel 5, pad 2) with BatchNorm and LeakyReLU giving (B,16,64,64); conv3 is Conv2d(16 to 2, kernel 3, pad 1) with BatchNorm and Tanh giving (B,2,64,64). A skip connection carries x unchanged. The plus node adds out = conv3 output + skip, shape (B,2,64,64). Channel widths go 2 to 8 to 16 back to 2; kernel sizes shrink 7 to 5 to 3 for multi-scale refinement; the Tanh bounds the learned residual; the skip makes the block learn a correction to its input, so many blocks stack safely, which upgrades CsiNet to CsiNet+.</desc>
+  <style>
+    :root{
+      --panel:#ffffff; --ink:#18222c; --muted:#5a6875; --line:#ccd5de;
+      --box:#f6f8fb; --box-br:#c0cad4; --fwd:#8593a1; --eyebrow:#5f7285;
+      --refine:#8250c8; --skip:#c1741a; --sum-bg:#e7eef5; --sum-br:#3d5567;
+      --in-bg:#efe9f7; --in-br:#8250c8; --out-bg:#efe9f7; --out-br:#8250c8;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#141c25; --ink:#e7eef4; --muted:#93a3b2; --line:#28323d;
+        --box:#182029; --box-br:#33404c; --fwd:#7f8d9c; --eyebrow:#8ba0b3;
+        --refine:#b18be6; --skip:#e0a24a; --sum-bg:#1b2a36; --sum-br:#8aa6bd;
+        --in-bg:#241a33; --in-br:#b18be6; --out-bg:#241a33; --out-br:#b18be6;
+      }
+    }
+    .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace}
+    text{fill:var(--ink)}
+    .sub{fill:var(--muted)}
+    .box{fill:var(--box); stroke:var(--box-br); stroke-width:1.4}
+    .fwd{stroke:var(--fwd); stroke-width:2.2; fill:none}
+    .skip{stroke:var(--skip); stroke-width:2.4; fill:none}
+  </style>
+  <defs>
+    <marker id="af" viewBox="0 0 8 8" markerWidth="7.5" markerHeight="7.5" refX="6.2" refY="4" orient="auto">
+      <path d="M0,0.5 L7,4 L0,7.5 Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="564" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="30" y="33" font-size="12" letter-spacing="1.4" class="mono" fill="var(--eyebrow)">REFINENET · THE “+” IN CSINET+ (residual refinement block)</text>
+  <text x="30" y="58" font-size="17" font-weight="650">One RefineNet block: widen → process → project back, then ADD the input</text>
+
+  <!-- skip path (top) -->
+  <path d="M100,160 L100,110 L860,110 L860,170" class="skip" marker-end="url(#af)"/>
+  <text x="470" y="102" text-anchor="middle" font-size="11" fill="var(--skip)" font-weight="600">skip = x  (identity — carried unchanged)</text>
+
+  <!-- input chip -->
+  <rect x="40" y="160" width="120" height="66" rx="10" fill="var(--in-bg)" stroke="var(--in-br)" stroke-width="1.8"/>
+  <text x="100" y="189" text-anchor="middle" class="mono" font-size="14" font-weight="700">x</text>
+  <text x="100" y="207" text-anchor="middle" font-size="9" class="sub">(B,2,64,64)</text>
+
+  <!-- conv1 -->
+  <rect x="210" y="160" width="180" height="66" rx="10" class="box"/>
+  <text x="300" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--refine)">conv1</text>
+  <text x="300" y="201" text-anchor="middle" class="mono" font-size="10.5">Conv2d(2→8, k7,p3)</text>
+  <text x="300" y="216" text-anchor="middle" font-size="9.5" class="sub">BN · LeakyReLU(0.3)</text>
+
+  <!-- conv2 -->
+  <rect x="420" y="160" width="180" height="66" rx="10" class="box"/>
+  <text x="510" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--refine)">conv2</text>
+  <text x="510" y="201" text-anchor="middle" class="mono" font-size="10.5">Conv2d(8→16, k5,p2)</text>
+  <text x="510" y="216" text-anchor="middle" font-size="9.5" class="sub">BN · LeakyReLU(0.3)</text>
+
+  <!-- conv3 -->
+  <rect x="628" y="160" width="180" height="66" rx="10" class="box"/>
+  <text x="718" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--refine)">conv3</text>
+  <text x="718" y="201" text-anchor="middle" class="mono" font-size="10.5">Conv2d(16→2, k3,p1)</text>
+  <text x="718" y="216" text-anchor="middle" font-size="9.5" class="sub">BN · Tanh</text>
+
+  <!-- sum node -->
+  <circle cx="860" cy="193" r="20" fill="var(--sum-bg)" stroke="var(--sum-br)" stroke-width="2"/>
+  <text x="860" y="200" text-anchor="middle" font-size="20" font-weight="700">+</text>
+
+  <!-- out chip -->
+  <rect x="912" y="160" width="120" height="66" rx="10" fill="var(--out-bg)" stroke="var(--out-br)" stroke-width="1.8"/>
+  <text x="972" y="189" text-anchor="middle" class="mono" font-size="13" font-weight="700">out</text>
+  <text x="972" y="207" text-anchor="middle" font-size="9" class="sub">(B,2,64,64)</text>
+
+  <!-- main-path arrows + shape labels -->
+  <path d="M160,193 L208,193" class="fwd" marker-end="url(#af)"/>
+  <path d="M390,193 L418,193" class="fwd" marker-end="url(#af)"/>
+  <path d="M600,193 L626,193" class="fwd" marker-end="url(#af)"/>
+  <path d="M808,193 L838,193" class="fwd" marker-end="url(#af)"/>
+  <path d="M880,193 L910,193" class="fwd" marker-end="url(#af)"/>
+  <text x="300" y="244" text-anchor="middle" font-size="9" class="sub">(B,8,64,64)</text>
+  <text x="510" y="244" text-anchor="middle" font-size="9" class="sub">(B,16,64,64)</text>
+  <text x="718" y="244" text-anchor="middle" font-size="9" class="sub">(B,2,64,64)</text>
+  <text x="860" y="232" text-anchor="middle" font-size="9" class="sub">out = conv3(x) + x</text>
+
+  <!-- ================= CALLOUTS ================= -->
+  <rect x="40" y="286" width="470" height="250" rx="12" fill="none" stroke="var(--refine)" stroke-width="1.5"/>
+  <text x="60" y="312" font-size="13" font-weight="700" fill="var(--refine)">Refinenet.forward(x)</text>
+  <text x="60" y="342" class="mono" font-size="12">skip = x</text>
+  <text x="60" y="364" class="mono" font-size="12">out  = conv1(x)     <tspan class="sub"># (B, 8,64,64)</tspan></text>
+  <text x="60" y="386" class="mono" font-size="12">out  = conv2(out)   <tspan class="sub"># (B,16,64,64)</tspan></text>
+  <text x="60" y="408" class="mono" font-size="12">out  = conv3(out)   <tspan class="sub"># (B, 2,64,64)</tspan></text>
+  <text x="60" y="430" class="mono" font-size="12">out  = out + skip   <tspan fill="var(--skip)"># residual add</tspan></text>
+  <text x="60" y="462" font-size="11" class="sub">Input and output have the SAME shape (B,2,64,64), so a chain</text>
+  <text x="60" y="480" font-size="11" class="sub">of these blocks fits back-to-back — the decoder runs N = 5</text>
+  <text x="60" y="498" font-size="11" class="sub">of them in a row (Diagram 1). Each one only nudges the</text>
+  <text x="60" y="516" font-size="11" class="sub">reconstruction a little closer to the true CSI.</text>
+
+  <rect x="534" y="286" width="498" height="250" rx="12" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="554" y="312" font-size="13" font-weight="700">Why this shape works</text>
+  <text x="554" y="340" font-size="11.5" class="sub">▸ <tspan fill="var(--ink)" font-weight="600">Widths 2 → 8 → 16 → 2:</tspan> widen into a richer feature</text>
+  <text x="574" y="357" font-size="11.5" class="sub">space, process, then project back to the 2 real/imag</text>
+  <text x="574" y="374" font-size="11.5" class="sub">channels so the result can be ADDED to the input.</text>
+  <text x="554" y="398" font-size="11.5" class="sub">▸ <tspan fill="var(--ink)" font-weight="600">Kernels shrink 7 → 5 → 3:</tspan> mix large-scale angle–delay</text>
+  <text x="574" y="415" font-size="11.5" class="sub">structure first, then finer detail — multi-scale refinement.</text>
+  <text x="554" y="439" font-size="11.5" class="sub">▸ <tspan fill="var(--ink)" font-weight="600">Tanh on conv3</tspan> bounds the learned residual to [−1, 1].</text>
+  <text x="554" y="463" font-size="11.5" class="sub">▸ <tspan fill="var(--ink)" font-weight="600">The skip</tspan> makes the block learn a CORRECTION (a small</text>
+  <text x="574" y="480" font-size="11.5" class="sub">delta) to its input, not the whole map — the ResNet trick,</text>
+  <text x="574" y="497" font-size="11.5" class="sub">so many blocks stack safely.</text>
+  <text x="554" y="518" font-size="11.5" class="sub">Stacking these residual blocks is exactly what</text>
+  <text x="554" y="534" font-size="11.5" class="sub">upgrades CsiNet → CsiNet+ (the “+”).</text>
+</svg>

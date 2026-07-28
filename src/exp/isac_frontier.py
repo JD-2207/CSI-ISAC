@@ -138,7 +138,6 @@ def main():
                       loc_fourier_scale=cfg.get("loc_fourier_scale", 10.0),
                       loc_prob=cfg.get("loc_prob", False),
                       loc_sigma_detached=cfg.get("loc_sigma_detached", False),
-                      self_aided=cfg.get("self_aided", False),
                       external_prior=cfg.get("external_prior", False),
                       prior_residual=cfg.get("prior_residual", False)).to(device)
     net.load_state_dict(ck["model"]); net.eval()

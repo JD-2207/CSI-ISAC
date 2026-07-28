@@ -24,6 +24,21 @@ MSE-trained CsiNet+-based DL. 10k proxy, feedback 10 dB, rate @ 30 dB, K=4:
 - context: §4a 100k full-codeword MSE-DL = 88% MU-MIMO but at 8192 b (UNMATCHED).
 The §4a/§4b "DL wins" was 8192-b continuous DL vs 236-b eType-II — an overhead gap, not a win.
 
+## THE VERDICT IS CHANNEL-DEPENDENT — CDL reverses it (2026-07-02, NEW, important refinement)
+The "eType-II ≥ MSE-DL at matched overhead" discovery is NOT universal — it is contingent on the channel
+being spatially SPARSE (Munich-like). On the stochastic 38.901 **CDL** channel the result REVERSES: at
+MATCHED overhead (AI 256b vs eType-II 236b) the AI beats eType-II decisively — CDL-B SGCS 0.724 vs 0.425,
+SE 69.4% vs 39.2%; CDL-C 0.852 vs 0.594, 79.9% vs 49.3% (results/cdl/{B,C}_matched, K=8 @30dB). Mechanism
+(verified, see [[38843-csi-alignment]] CDL section): eType-II is a beam-SELECTION codebook, efficient only
+when the channel is spatially sparse (few dominant beams). Munich NLOS eff spatial rank 2.2 → eType-II's
+low-rank beam basis parameterizes it near-losslessly → competitive/superior at matched bits. CDL-B eff rank
+**5.4** (23 dense clusters, spatially RICH) → eType-II's few beams structurally cap out even at equal bits →
+the AI's learned DELAY-domain compression wins. ⇒ thesis framing: the classical-vs-DL matched-overhead
+verdict depends on the channel's spatial richness — eType-II wins on sparse (macro-NLOS Munich), DL wins on
+rich (dense-cluster CDL). Caveat: eType-II param_comb=6 not swept (gap too large for a config tweak). NOTE:
+CDL is recon-only (no loc); AI arm = explicit:nmse (Option-2b, MSE), so this is the SAME MSE-DL that loses
+on Munich — the flip is purely the channel, not a better decoder.
+
 ## WHY (this is NOT "classical beats DL" — it is a boundary condition, 3 legs)
 1. **Metric: NMSE ↛ sum-rate (Park, Lee, Sohrabi, Andrews, arXiv 2605.08628).** Verbatim:
    "lower normalized NMSE does not necessarily imply better sum-rate"; MMSE/MSE recon =

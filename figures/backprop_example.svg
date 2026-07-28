@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" width="920" height="480" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="ttl">Backpropagation worked example on a two-layer chain</title>
+  <desc id="desc">Network h = w1*x, pred = w2*h, L = (pred-y)^2 with x=2, y=10, w1=0.5, w2=3. Forward pass gives h=1, pred=3, L=49. Backward pass by the chain rule gives dL/dpred=-14, dL/dh=-42, dL/dw1=-84, dL/dw2=-14. If h is detached, the backward flow stops at h so dL/dw1=0 and only w2 updates.</desc>
+  <style>
+    :root{
+      --panel:#ffffff; --ink:#18222c; --muted:#5a6875; --line:#ccd5de;
+      --node-bg:#f3f6fa; --node-br:#b8c3ce; --fwd:#7c8a99;
+      --grad:#2f6fd0; --wall:#cf3b46; --weight-bg:#eef3f8; --eyebrow:#5f7285; --dead:#9aa6b2;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#141c25; --ink:#e7eef4; --muted:#93a3b2; --line:#28323d;
+        --node-bg:#1b2530; --node-br:#33404c; --fwd:#7f8d9c;
+        --grad:#5b9bf0; --wall:#e85a63; --weight-bg:#182430; --eyebrow:#8ba0b3; --dead:#5c6b78;
+      }
+    }
+    .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace}
+    text{fill:var(--ink)}
+    .sub{fill:var(--muted)}
+    .node{fill:var(--node-bg); stroke:var(--node-br); stroke-width:1.6}
+    .fwd{stroke:var(--fwd); stroke-width:2.2; fill:none; opacity:.9}
+    .grad{stroke:var(--grad); stroke-width:2.6; fill:none}
+    .dead{stroke:var(--dead); stroke-width:2.4; fill:none; stroke-dasharray:6 5; opacity:.8}
+  </style>
+
+  <defs>
+    <marker id="af" viewBox="0 0 8 8" markerWidth="7.5" markerHeight="7.5" refX="6.2" refY="4" orient="auto">
+      <path d="M0,0.5 L7,4 L0,7.5 Z" fill="context-stroke"/>
+    </marker>
+    <pattern id="hatch2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="var(--panel)"/>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="var(--wall)" stroke-width="3.4"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="918" height="478" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+
+  <text x="30" y="38" font-size="12" letter-spacing="1.6" class="mono" fill="var(--eyebrow)">CHAIN RULE · WORKED EXAMPLE</text>
+  <text x="30" y="63" font-size="18" font-weight="650" class="mono">h = w₁·x   ·   pred = w₂·h   ·   L = (pred − y)²</text>
+  <text x="30" y="84" font-size="13" class="sub">inputs:  x = 2,   y = 10,   w₁ = 0.5,   w₂ = 3     (learning rate η = 0.01)</text>
+
+  <!-- ============ FORWARD ROW (values, left -> right) ============ -->
+  <text x="30" y="128" font-size="12.5" font-weight="700" fill="var(--fwd)">FORWARD  →  (values)</text>
+  <g transform="translate(0,20)">
+    <!-- op labels above forward arrows -->
+    <g font-size="12.5" text-anchor="middle" class="sub">
+      <text x="225" y="128">× w₁ = 0.5</text>
+      <text x="440" y="128">× w₂ = 3</text>
+      <text x="640" y="128">(pred − y)²</text>
+    </g>
+    <!-- forward arrows -->
+    <g class="fwd" marker-end="url(#af)">
+      <line x1="156" y1="150" x2="294" y2="150"/>
+      <line x1="386" y1="150" x2="494" y2="150"/>
+      <line x1="586" y1="150" x2="694" y2="150"/>
+    </g>
+    <!-- value nodes -->
+    <g text-anchor="middle">
+      <rect x="64"  y="128" width="92" height="46" rx="10" class="node"/>
+      <text x="110" y="150" font-size="13" class="mono">x</text>
+      <text x="110" y="166" font-size="13" font-weight="700" class="mono">2</text>
+
+      <rect x="294" y="128" width="92" height="46" rx="10" class="node"/>
+      <text x="340" y="150" font-size="13" class="mono">h</text>
+      <text x="340" y="166" font-size="13" font-weight="700" class="mono">1</text>
+
+      <rect x="494" y="128" width="92" height="46" rx="10" class="node"/>
+      <text x="540" y="150" font-size="13" class="mono">pred</text>
+      <text x="540" y="166" font-size="13" font-weight="700" class="mono">3</text>
+
+      <rect x="694" y="128" width="92" height="46" rx="10" class="node"/>
+      <text x="740" y="150" font-size="13" class="mono">L</text>
+      <text x="740" y="166" font-size="13" font-weight="700" class="mono">49</text>
+    </g>
+  </g>
+
+  <!-- ============ BACKWARD ROW (gradients, right -> left) ============ -->
+  <text x="30" y="222" font-size="12.5" font-weight="700" fill="var(--grad)">BACKWARD  ←  (gradients, by the chain rule)</text>
+  <g transform="translate(0,0)">
+    <!-- backward arrows aligned under each forward edge -->
+    <g class="grad" marker-end="url(#af)">
+      <line x1="690" y1="278" x2="590" y2="278"/>   <!-- L -> pred -->
+      <line x1="490" y1="278" x2="392" y2="278"/>   <!-- pred -> h -->
+      <line x1="288" y1="278" x2="262" y2="278"/>   <!-- h -> (wall) -->
+    </g>
+    <!-- past the wall: dead (would-be) path to x/w1 -->
+    <line x1="248" y1="278" x2="164" y2="278" class="dead" marker-end="url(#af)"/>
+
+    <!-- gradient value labels -->
+    <g font-size="12" text-anchor="middle" class="mono" fill="var(--grad)">
+      <text x="640" y="302">∂L/∂pred = 2(3−10) = −14</text>
+      <text x="440" y="302">·w₂ ⇒ ∂L/∂h = −14·3 = −42</text>
+    </g>
+    <text x="150" y="302" font-size="12" text-anchor="middle" class="mono" fill="var(--dead)">·x ⇒ −42·2 = −84  (0 if detached)</text>
+
+    <!-- the detach wall on the h -> w1 backward segment -->
+    <rect x="250" y="256" width="14" height="44" rx="3" fill="url(#hatch2)" stroke="var(--wall)" stroke-width="1.4"/>
+    <g stroke="var(--wall)" stroke-width="2.3" stroke-linecap="round">
+      <line x1="240" y1="270" x2="230" y2="286"/>
+      <line x1="230" y1="270" x2="240" y2="286"/>
+    </g>
+    <text x="257" y="250" text-anchor="middle" font-size="11" class="mono" fill="var(--wall)" font-weight="700">h.detach()</text>
+  </g>
+
+  <!-- ============ WEIGHTS (updated by their gradients) ============ -->
+  <g transform="translate(0,0)">
+    <!-- connectors from the backward track down into the weights -->
+    <line x1="225" y1="316" x2="225" y2="344" class="dead" marker-end="url(#af)"/>
+    <line x1="440" y1="316" x2="440" y2="344" class="grad" marker-end="url(#af)"/>
+
+    <rect x="150" y="346" width="150" height="66" rx="11" class="node" fill="var(--weight-bg)"/>
+    <text x="225" y="368" text-anchor="middle" font-size="13" class="mono" font-weight="700">w₁</text>
+    <text x="225" y="386" text-anchor="middle" font-size="11.5" class="mono" fill="var(--dead)">∂L/∂w₁ = −84 · (0)</text>
+    <text x="225" y="403" text-anchor="middle" font-size="11.5" class="mono">0.5 → 1.34</text>
+
+    <rect x="365" y="346" width="150" height="66" rx="11" class="node" fill="var(--weight-bg)"/>
+    <text x="440" y="368" text-anchor="middle" font-size="13" class="mono" font-weight="700">w₂</text>
+    <text x="440" y="386" text-anchor="middle" font-size="11.5" class="mono" fill="var(--grad)">∂L/∂w₂ = −14</text>
+    <text x="440" y="403" text-anchor="middle" font-size="11.5" class="mono">3 → 3.14</text>
+  </g>
+
+  <!-- ============ DETACH CALLOUT ============ -->
+  <g>
+    <rect x="560" y="336" width="336" height="118" rx="12" fill="none" stroke="var(--wall)" stroke-width="1.6" stroke-dasharray="2 0"/>
+    <text x="580" y="362" font-size="13.5" font-weight="700" fill="var(--wall)">If h were detached — h.detach()</text>
+    <text x="580" y="386" font-size="12.5" class="sub">• the backward flow <tspan fill="var(--ink)" font-weight="600">stops at h</tspan> (the wall)</text>
+    <text x="580" y="408" font-size="12.5" class="sub">• so <tspan class="mono" fill="var(--ink)">∂L/∂w₁ = 0</tspan>  →  w₁ is <tspan fill="var(--ink)" font-weight="600">frozen</tspan></text>
+    <text x="580" y="430" font-size="12.5" class="sub">• only w₂ still learns (<tspan class="mono" fill="var(--ink)">∂L/∂w₂ = −14</tspan>)</text>
+  </g>
+</svg>

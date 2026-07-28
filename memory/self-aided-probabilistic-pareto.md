@@ -32,6 +32,15 @@ right way (σ LOS 6.1<NLOS 6.3; outdoor 6.2<indoor 6.4). This is the bankable #5
 also the headline-deliverable checkpoint used in [[beamforming-eval-deliverable]] §4.
 
 ## #1 self-aided ISAC (GPS-free closed loop) — NEGATIVE RESULT (defensible)
+> **CODE REMOVED 2026-07-11 (scope-limiting).** The `self_aided` branch was deleted from `multitask_ae.py`
+> (`_forward_self_aided`, gate, params), `multitask_train.py`, `beamforming_eval.py`, `exp/isac_frontier.py`;
+> `exp/diag_self_aided.py` + `exp/_run_chain.py` deleted. `external_prior` (#1b, POSITIVE) is UNTOUCHED and
+> keeps the shared `prior_fuse`/`prior_dim` machinery. Rationale: the negative result below was predictable
+> a priori (self-derived prior is information-theoretically redundant with the codeword) and added conceptual
+> surface for no gain. The result is retained here + in the thesis narrative as the motivation for why
+> `external_prior` must use INDEPENDENT info. Old `--self_aided` checkpoints can no longer be reconstructed by
+> the loaders (they'd build a plain model → state_dict mismatch); they live only as the negative-run artifacts.
+
 Opt-in `--self_aided` (forces nll_decoupled, task=joint, loc_source=bottleneck). Round-1 estimates
 (μ1,σ1) with no prior → confidence gate g=exp(−(σ1/gate_scale)²) pulls the prior to scene-centre
 when uncertain → prior=[g·μ1+(1−g)·0.5, g] fed into BOTH decoder (residual `prior_fuse`, zero-init
@@ -137,6 +146,11 @@ overhead-MATCHED baseline Pareto, §4c, lives in [[beamforming-eval-deliverable]
   vs the λ-sweep's bs32/120ep (~24× fewer gradient updates) → undertrained (−5.8 dB/7.9 m) and not
   comparable; re-running at bs32/120ep gave the real −8.56/4.7. Don't pick bs512 "for speed" without
   LR scaling.
-- `diag_self_aided.py` SEGFAULTS in CPU mode (`CUDA_VISIBLE_DEVICES=-1`, 0xC0000005) — run it on GPU.
+- σ-CALIBRATION TOOL (rebuilt 2026-07-11): `exp/diag_sigma_calibration.py` replaces the deleted
+  `diag_self_aided.py` — panels B (predicted σ vs actual RMS error, binned, +Pearson/Spearman +calibration
+  error), C (σ & error by LOS/NLOS + indoor/outdoor), D (σ & error vs path gain 20·log_mag); self-aided panel A
+  dropped. Rejects non-probabilistic ckpts. Smoke-tested on `joint_nll_decoupled_100k_los15` (n=9968, SNR 10 dB):
+  loc p50 6.1 m, mean σ 7.4 m, Pearson 0.32/Spearman 0.33, binned |σ−rms_err| 2.97 m, monotone B-curve, NLOS σ>LOS,
+  σ↑ as path-gain↓ (calibrated). Outputs `results/sigma_calibration/diag_sigma_calibration.{png,json}`. Run on GPU.
 - self_aided `gate_scale=0.15` (normalized units) was too large vs the trained σ (g≈1 always, no
   gating); ~0.02 if revisited.

@@ -249,6 +249,74 @@ belt-and-suspenders real-RT confirmation for the thesis, not needed to answer th
 ENV NOTE: installing DeepMIMO 4.0.3 bumped numpy 2.x→2.2.6 in `venv`; torch+CUDA/sionna 2.0.1/
 the project pipeline ALL still run clean under it. DeepMIMO needs `dm.download(scenario)` (not local).
 
+## REALISTIC CHANNEL ESTIMATION — Tier-1 EVM piece IMPLEMENTED (2026-07-02, eval-only, NOT yet run)
+38.843 CSI EVM Table 6.2.1-1 mandates "realistic channel estimation" (+MMSE-IRC) as baseline; our
+headline results feed ideal (true RT) CSI. Built the quantified robustness gap. `data_feed.add_estimation_noise
+(H, snr_db, seed)` = per-UE effective-CSI-RS-SNR complex-Gaussian noise on the RAW channel BEFORE
+normalize/DFT (CPU-verified: measured per-UE SNR = target exactly across 4-decade energy spread; seed-repro).
+**DISTINCT from `multitask_train.add_awgn`:** add_awgn = FEEDBACK-link noise on the *normalized encoder input*
+(loc log-mag cue stays clean); add_estimation_noise = ACQUISITION pilot error pre-normalize → corrupts BOTH
+recon target AND loc path-loss cue (honest for the joint ISAC claim). Wired as
+`build_multitask_feeds(..., est_snr_db=γ, est_seed=0)` (gated; None=ideal=byte-identical). NEW
+`exp/exp_realistic_ce.py` (eval-only, no retrain): loads locked ideal ckpt, replays exact test split, sweeps
+γ∈{ideal,30,20,15,10,5 dB}, reports per-cond (all/LOS/NLOS) recon NMSE + **SGCS** (also added `sgcs()` helper
+= the other cheap 38.843 KPI) + loc p50/p90 + Δ-vs-ideal; headline op-point 20 dB; `--smoke`; →
+results/realistic_ce_sweep.json. Both files py_compile-OK. Answers the
+dense-full-band question: the 1024-pt grid is a faithful OVERSAMPLE of the delay-bandlimited channel (not an
+illegitimate advantage); the real idealization is error-free acquisition, now sweepable. QA-doc Topic 6c.
+**RAN 2026-07-02 (results/realistic_ce_sweep.json + realistic_ce_run.log), 100k los15, joint_los15_az170.pt,
+feedback SNR 10 dB, eval-only, n=9968 test.** γ=ideal: NMSE −9.05 dB / SGCS 0.883 / loc p50 4.2 / p90 9.8.
+Δ-vs-ideal: 30 dB +0.03 dB (≈ideal, sanity OK); **20 dB (nominal) +0.32 dB / SGCS −0.009 / loc FLAT (p50 4.2)**;
+15 dB +0.92; 10 dB +2.36 / SGCS 0.801; 5 dB (knee) +4.79 dB / SGCS 0.663 / loc p50 +1.3 p90 +3.2. **TWO
+POSITIVE FINDINGS:** (1) ideal-CSI headline is optimistic by a SMALL BOUNDED margin — recon barely dents at the
+realistic 20 dB op-point (<0.35 dB), only degrades seriously <15 dB. (2) **LOCALIZATION strikingly ROBUST to
+CE noise** — p50 flat 4.2 m until 5 dB (+1.3 m only) → codeword positioning tolerates noisy acquisition,
+strengthens ISAC claim. CAVEAT: eval-only on IDEAL-trained ckpt = pessimistic "deployed naive" case; CE-noise-
+trained would be ≥ this robust. This is the disclosable, quantified realistic-CE result for the thesis.
+
+## STOCHASTIC 38.901 CDL GENERALIZATION — DONE + VERIFIED (2026-07-02) — comms generalizes to the spec channel
+Proved CSI COMPRESSION generalizes to the SPEC (stochastic 38.901) channel = the EVM's baseline channel,
+closing "only tested on ray tracing" for the COMMS half (as DeepMIMO did cross-simulator). Recon-ONLY (loc
+UNDEFINED on CDL — clusters re-randomize per realization, no position→channel map) → SHARPENS the thesis:
+comms half channel-agnostic, sensing half RT-contingent (the ISAC trade). BUILT (Path A, chosen over numpy):
+- **Separate offline env `chgen`** = Sionna 0.19.1 + TF 2.15.1 (CPU), the original stochastic stack
+  (`original/env1_sionna.txt`). venv is Sionna-2.0 RT (no `sionna.channel`, no TF) so CDL can't run there.
+- **`cdl_data_gen.py`** (top-level src/, runs in chgen): Sionna's VALIDATED `tr38901.CDL` (max compliance),
+  8×8 single-pol-V UPA gNB / 1-ant UE / 3.5 GHz / 100 MHz-1024sc / DS=100 ns / first-path-normalized delay /
+  n_taps=64 — mirrors RT geometry. Each batch elem = independent CDL realization. Writes the project shard
+  contract with xy=0 (loc undefined), los/indoor=False. **Gotcha fixed:** Sionna 0.19 `__init__` does
+  `from . import rt` (mitsuba) → fatal LLVM-C.dll crash on Windows; stub `sys.modules["sionna.rt"]` before
+  `import sionna` (channel loads before rt; CDL path never touches RT). Generated `data/cdl_B_10000`,
+  `data/cdl_C_10000`.
+- **RECON RESULT (train-on-CDL/test-on-CDL, 10k, 1024b, eta=1/32, recon-only):** CDL-B NMSE **−8.2 dB**,
+  CDL-C **−11.1 dB** (vs Munich-10k −6.85, DeepMIMO-10k −9.9) → AI compresses the stochastic 38.901 channel
+  comparable-to-BETTER than RT at matched 10k size. Core generalization claim SOLID.
+- **HEAD-TO-HEAD vs faithful Rel-16 eType-II (exp_csi_repr --arms explicit:nmse, @30 dB K=8, results/cdl/{B,C}):**
+  CDL-B AI 0.851 SGCS / −8.54 dB / 83.5% SE vs eType-II **0.425 / −2.53 / 39.2%**; CDL-C AI 0.914 / −11.22 /
+  88.4% vs eType-II **0.594 / −4.14 / 49.3%**. AI decisively beats eType-II on BOTH — **BUT at 1024 vs 236 bits
+  (4.3×, UNMATCHED overhead; +334% ovh)** = the §4c caveat → RESOLVED by the matched run below.
+- **MATCHED-OVERHEAD RESULT (2026-07-02, code_bits=1 ~256b vs eType-II 236b, results/cdl/{B,C}_matched):**
+  CDL-B AI **0.724 SGCS / −5.82 dB / 69.4% SE / 55% edge** vs eType-II 0.425 / −2.53 / 39.2 / 13; CDL-C AI
+  **0.852 / −8.65 / 79.9% / 70%** vs eType-II 0.594 / −4.14 / 49.3 / 22. **AI BEATS eType-II DECISIVELY EVEN
+  AT MATCHED OVERHEAD** — the 1024b lead was NOT an overhead artifact. **This is the OPPOSITE of Munich §4c**
+  (matched eType-II ≥ MSE-DL there). Mechanism (verified): eType-II is a beam-SELECTION codebook, efficient
+  only on spatially-SPARSE channels (Munich eff-rank 2.2 → competitive); CDL-B is spatially RICH (eff-rank
+  5.4, 23 dense clusters) → eType-II's few beams structurally cap out even at equal bits → AI's delay-domain
+  compression wins. ⇒ **the classical-vs-DL verdict is CHANNEL-DEPENDENT**, not universal. Caveat: eType-II
+  param_comb=6 not swept (but a 0.43-vs-0.72 gap is too large for a config tweak). See [[matched-overhead-classical-vs-dl]].
+- **FAIRNESS VERIFIED (this was the crux — nearly reported an inflated result):** eType-II's low SGCS is NOT a
+  geometry/ordering artifact. Chain: (1) transpose-invariant beam-sparsity; (2) Munich LOS dominant-eigvec
+  2D-DFT top-1 = 0.058 == CDL LOS 0.06 (IDENTICAL) → the "LOS not DFT-bin-sparse" alarm is a misleading metric
+  (8-pt oversampled DFT spreads a tone), same for validated Munich; (3) eType-II code gives correct 0.706 on
+  Munich → fair on CDL. **Real mechanism:** CDL-B spatial eff-rank **5.4** vs Munich **2.2** — CDL is spatially
+  RICHER (23 dense clusters) → beam-selection codebooks capture less, while the AI exploits DELAY-domain
+  compactness (70% energy in 8 taps). CDL-D LOS control = top eigenvalue 0.95 / eff-rank 1.1 → pipeline
+  produces physically correct rank-1 LOS. **Lesson:** single-bin DFT-beam-peak is NOT an eType-II sparsity proxy.
+- DELIVERABLE FRAMING: comms compression generalizes to the spec channel; the AI's advantage over eType-II
+  GROWS on spatially-rich stochastic channels (delay-domain vs spatial-beam), modulo the unmatched-overhead
+  caveat. DS=100 ns + rank-1 are the stated operating points. QA-doc Topic 6c. Artifacts: cdl_data_gen.py,
+  data/cdl_{B,C}_10000, checkpoint/cdl/, results/cdl/{B,C}/csi_repr_results.json.
+
 ## DEVIATIONS to state in the thesis (scope, §6.1 allows "other datasets")
 Sionna-RT Munich vs 38.901 statistical Dense-Urban-Macro; 64-elem single-pol-V vs 32-port dual-pol;
 n_rx=1 = rank-1 (low end of §6.2.2.19); outdoor vs the §6.4 InF-DH positioning baseline; beam-mgmt FR2

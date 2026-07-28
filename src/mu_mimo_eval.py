@@ -58,9 +58,9 @@ def rzf_sumrate(Htrue, Hhat, snr_lin, reg_factor=None):
                   np.linalg.inv(HhH + reg * np.eye(K)[None]))   # (G,Nt,K)
     pw = np.sum(np.abs(W) ** 2, axis=(1, 2), keepdims=True) + 1e-12
     W = W * np.sqrt(snr_lin / pw)                               # total power = P
-    Geff = np.einsum("gak,gam->gkm", np.conj(Htrue), W)         # (G,K,K): h_k^H w_j
-    sig = np.abs(np.einsum("gkk->gk", Geff)) ** 2               # (G,K)
-    interf = np.sum(np.abs(Geff) ** 2, axis=2) - sig            # (G,K)
+    Heff = np.einsum("gak,gam->gkm", np.conj(Htrue), W)         # (G,K,K): h_k^H w_j
+    sig = np.abs(np.einsum("gkk->gk", Heff)) ** 2               # (G,K)
+    interf = np.sum(np.abs(Heff) ** 2, axis=2) - sig            # (G,K)
     sinr = sig / (interf + 1.0)
     rate = np.sum(np.log2(1.0 + sinr), axis=1)                  # (G,)
     return rate, sinr
