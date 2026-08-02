@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 800" width="1340" height="800" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="ttl">End-to-end 5G FDD massive MU-MIMO downlink with OFDM, QAM and CSI feedback</title>
+  <desc id="desc">Three flows. Top row, the gNB transmit chain per user: data bits, LDPC coding and scrambling, QAM mapper producing the symbol vector s in C^K, the precoder W(f) producing the antenna vector x = W s in C^64, resource-element mapping with a 64-fold IFFT and cyclic prefix, and 64 RF chains feeding the 8 by 8 UPA at the downlink carrier. The signal crosses the multipath channel h_k(f) in C^64. Middle row, the single-antenna UE receive chain read right to left: antenna and downconversion, cyclic-prefix removal and FFT, the per-subcarrier scalar y = Heff s + n with equalization, QAM demapping to LLRs, and LDPC decoding back to bits. Bottom row, the FDD feedback loop that this thesis replaces with a neural network: the UE estimates the channel from CSI-RS, an encoder compresses it to a short codeword z, z is sent on the uplink carrier, a decoder at the gNB reconstructs H-hat, and the RZF rule W = H-hat times the inverse of A plus mu I builds the precoder, whose output is routed back up into the precoder block of the transmit chain. A side branch shows the localization head predicting the UE position from the same codeword.</desc>
+  <style>
+    :root{
+      --panel:#ffffff; --ink:#16202b; --muted:#5a6875; --line:#c2ccd7; --eyebrow:#5f7285;
+      --grid:#e3e9ef;
+      --teal:#0d9488; --teal-fill:#d6efec;
+      --indigo:#4f46e5; --indigo-fill:#e2e0fb;
+      --amber:#b9740a; --amber-fill:#f6e6c8;
+      --rose:#e11d48; --rose-fill:#f8d9e0;
+      --block:#243546; --block-ink:#f2f6fa;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#121b24; --ink:#e6edf4; --muted:#93a3b2; --line:#28353f; --eyebrow:#8ba0b3;
+        --grid:#1a242e;
+        --teal:#2dd4bf; --teal-fill:#123833;
+        --indigo:#8b93ff; --indigo-fill:#1e2247;
+        --amber:#fbbf24; --amber-fill:#3a2f12;
+        --rose:#fb7185; --rose-fill:#3d1723;
+        --block:#26384a; --block-ink:#eef4fa;
+      }
+    }
+    :root[data-theme="dark"]{
+      --panel:#121b24; --ink:#e6edf4; --muted:#93a3b2; --line:#28353f; --eyebrow:#8ba0b3;
+      --grid:#1a242e;
+      --teal:#2dd4bf; --teal-fill:#123833;
+      --indigo:#8b93ff; --indigo-fill:#1e2247;
+      --amber:#fbbf24; --amber-fill:#3a2f12;
+      --rose:#fb7185; --rose-fill:#3d1723;
+      --block:#26384a; --block-ink:#eef4fa;
+    }
+    text{fill:var(--ink)}
+    .mono{font-family:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace}
+    .dim{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;fill:var(--muted)}
+    .badge{font-family:ui-monospace,Menlo,monospace;font-size:11px;font-weight:600}
+    .bt{font-size:13.5px;font-weight:650}
+    .flow{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .lane{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;letter-spacing:1.4;font-weight:600}
+  </style>
+
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" markerWidth="7.5" markerHeight="7.5" refX="6.2" refY="4" orient="auto">
+      <path d="M0,0.5 L7,4 L0,7.5 Z" fill="context-stroke"/>
+    </marker>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" fill="none" stroke="var(--grid)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="1338" height="798" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+  <rect x="18" y="92" width="1304" height="606" rx="12" fill="url(#grid)"/>
+
+  <text x="30" y="40" font-size="12" letter-spacing="1.6" class="mono" fill="var(--eyebrow)">5G NR · FDD · MASSIVE MU-MIMO · OFDM</text>
+  <text x="30" y="66" font-size="19" font-weight="650">One downlink resource element, end to end — and the feedback loop that makes it possible</text>
+
+  <!-- ===================== LANE LABELS ===================== -->
+  <text class="lane" x="34" y="116" fill="var(--teal)">gNB TRANSMIT →</text>
+  <text class="lane" x="1140" y="336" fill="var(--indigo)" text-anchor="end">← UE RECEIVE</text>
+  <text class="lane" x="34" y="506" fill="var(--rose)">CSI FEEDBACK (FDD) →</text>
+
+  <!-- ===================== FLOW LINES ===================== -->
+  <!-- TX row -->
+  <path class="flow" stroke="var(--teal)"   marker-end="url(#ah)" d="M150 182 H178"/>
+  <path class="flow" stroke="var(--teal)"   marker-end="url(#ah)" d="M330 182 H368"/>
+  <path class="flow" stroke="var(--teal)"   marker-end="url(#ah)" d="M520 182 H558"/>
+  <path class="flow" stroke="var(--indigo)" marker-end="url(#ah)" d="M728 182 H768"/>
+  <path class="flow" stroke="var(--indigo)" marker-end="url(#ah)" d="M948 182 H988"/>
+  <!-- into the air, down to the UE lane -->
+  <path class="flow" stroke="var(--amber)"  marker-end="url(#ah)" d="M1168 182 H1240 V246"/>
+  <path class="flow" stroke="var(--amber)"  marker-end="url(#ah)" d="M1240 302 V358 H1170"/>
+  <!-- RX row, right to left -->
+  <path class="flow" stroke="var(--indigo)" marker-end="url(#ah)" d="M990 358 H952"/>
+  <path class="flow" stroke="var(--indigo)" marker-end="url(#ah)" d="M760 358 H722"/>
+  <path class="flow" stroke="var(--teal)"   marker-end="url(#ah)" d="M520 358 H482"/>
+  <path class="flow" stroke="var(--teal)"   marker-end="url(#ah)" d="M290 358 H252"/>
+  <!-- RX -> feedback branch -->
+  <path class="flow" stroke="var(--rose)"   marker-end="url(#ah)" d="M615 392 V440 H140 V526"/>
+  <!-- feedback row -->
+  <path class="flow" stroke="var(--rose)"   marker-end="url(#ah)" d="M250 558 H288"/>
+  <path class="flow" stroke="var(--rose)"   marker-end="url(#ah)" d="M478 558 H516"/>
+  <path class="flow" stroke="var(--rose)"   marker-end="url(#ah)" d="M706 558 H744"/>
+  <path class="flow" stroke="var(--rose)"   marker-end="url(#ah)" d="M934 558 H972"/>
+  <!-- feedback -> precoder (long return path around the right margin) -->
+  <path class="flow" stroke="var(--rose)" stroke-dasharray="7 5" marker-end="url(#ah)" d="M1192 558 H1290 V130 H638 V148"/>
+  <!-- localization branch -->
+  <path class="flow" stroke="var(--rose)" stroke-dasharray="4 4" marker-end="url(#ah)" d="M383 590 V642 H470"/>
+
+  <!-- ===================== TX ROW ===================== -->
+  <g transform="translate(40,150)">
+    <rect width="110" height="64" rx="9" fill="var(--teal-fill)" stroke="var(--teal)" stroke-width="1.6"/>
+    <text class="bt" x="55" y="30" text-anchor="middle">data bits</text>
+    <text class="dim" x="55" y="48" text-anchor="middle">per user k</text>
+  </g>
+  <g transform="translate(178,150)">
+    <rect width="152" height="64" rx="9" fill="var(--teal-fill)" stroke="var(--teal)" stroke-width="1.6"/>
+    <text class="bt" x="76" y="26" text-anchor="middle">LDPC + scramble</text>
+    <text class="dim" x="76" y="44" text-anchor="middle">TS 38.212 · rate match</text>
+    <text class="dim" x="76" y="58" text-anchor="middle">error protection</text>
+  </g>
+  <g transform="translate(368,150)">
+    <rect width="152" height="64" rx="9" fill="var(--teal-fill)" stroke="var(--teal)" stroke-width="1.6"/>
+    <text class="bt" x="76" y="26" text-anchor="middle">QAM mapper</text>
+    <text class="dim" x="76" y="44" text-anchor="middle">QPSK … 1024-QAM</text>
+    <text class="dim" x="76" y="58" text-anchor="middle">bits → I/Q point</text>
+  </g>
+  <text class="dim" x="444" y="232" text-anchor="middle" fill="var(--teal)">s = [s₁ … s_K]ᵀ ∈ ℂᴷ,  E[ssᴴ]=I</text>
+  <text class="dim" x="444" y="248" text-anchor="middle">one symbol per user, per subcarrier</text>
+
+  <g transform="translate(558,142)">
+    <rect width="170" height="80" rx="9" fill="var(--panel)" stroke="var(--teal)" stroke-width="2.6"/>
+    <text class="bt" x="85" y="28" text-anchor="middle">PRECODER  W(f)</text>
+    <text class="dim" x="85" y="46" text-anchor="middle" fill="var(--teal)">x = W s ∈ ℂ⁶⁴</text>
+    <text class="dim" x="85" y="62" text-anchor="middle">K beams, one per user,</text>
+    <text class="dim" x="85" y="74" text-anchor="middle">superimposed on 64 antennas</text>
+  </g>
+  <g transform="translate(768,150)">
+    <rect width="180" height="64" rx="9" fill="var(--indigo-fill)" stroke="var(--indigo)" stroke-width="1.6"/>
+    <text class="bt" x="90" y="26" text-anchor="middle">RE map · IFFT · CP</text>
+    <text class="dim" x="90" y="44" text-anchor="middle">N_f subcarriers, 30 kHz</text>
+    <text class="dim" x="90" y="58" text-anchor="middle">64 parallel IFFTs</text>
+  </g>
+  <g transform="translate(988,150)">
+    <rect width="180" height="64" rx="9" fill="var(--indigo-fill)" stroke="var(--indigo)" stroke-width="1.6"/>
+    <text class="bt" x="90" y="26" text-anchor="middle">64 RF chains → UPA</text>
+    <text class="dim" x="90" y="44" text-anchor="middle">8×8, λ/2, single-pol V</text>
+    <text class="dim" x="90" y="58" text-anchor="middle">upconvert to f_DL = 3.5 GHz</text>
+  </g>
+
+  <!-- ===================== CHANNEL ===================== -->
+  <g transform="translate(1152,246)">
+    <rect width="176" height="56" rx="9" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="1.8"/>
+    <text class="bt" x="88" y="24" text-anchor="middle">multipath channel</text>
+    <text class="dim" x="88" y="42" text-anchor="middle">h_k(f) ∈ ℂ⁶⁴ · Munich RT</text>
+  </g>
+
+  <!-- ===================== RX ROW ===================== -->
+  <g transform="translate(990,326)">
+    <rect width="180" height="64" rx="9" fill="var(--indigo-fill)" stroke="var(--indigo)" stroke-width="1.6"/>
+    <text class="bt" x="90" y="26" text-anchor="middle">UE antenna · ADC</text>
+    <text class="dim" x="90" y="44" text-anchor="middle">n_rx = 1</text>
+    <text class="dim" x="90" y="58" text-anchor="middle">downconvert from f_DL</text>
+  </g>
+  <g transform="translate(760,326)">
+    <rect width="190" height="64" rx="9" fill="var(--indigo-fill)" stroke="var(--indigo)" stroke-width="1.6"/>
+    <text class="bt" x="95" y="26" text-anchor="middle">remove CP · FFT</text>
+    <text class="dim" x="95" y="44" text-anchor="middle">back to per-subcarrier</text>
+    <text class="dim" x="95" y="58" text-anchor="middle">scalars — no ISI</text>
+  </g>
+  <g transform="translate(520,318)">
+    <rect width="190" height="80" rx="9" fill="var(--panel)" stroke="var(--teal)" stroke-width="2.6"/>
+    <text class="bt" x="95" y="26" text-anchor="middle">equalize (per user)</text>
+    <text class="dim" x="95" y="46" text-anchor="middle" fill="var(--teal)">y = H_eff s + n</text>
+    <text class="dim" x="95" y="62" text-anchor="middle">H_eff = Hᴴ W  (K×K)</text>
+    <text class="dim" x="95" y="76" text-anchor="middle">diag = wanted, off-diag = interference</text>
+  </g>
+  <g transform="translate(290,326)">
+    <rect width="192" height="64" rx="9" fill="var(--teal-fill)" stroke="var(--teal)" stroke-width="1.6"/>
+    <text class="bt" x="96" y="26" text-anchor="middle">QAM demap → LLR</text>
+    <text class="dim" x="96" y="44" text-anchor="middle">soft bits, weighted</text>
+    <text class="dim" x="96" y="58" text-anchor="middle">by post-eq SINR</text>
+  </g>
+  <g transform="translate(60,326)">
+    <rect width="192" height="64" rx="9" fill="var(--teal-fill)" stroke="var(--teal)" stroke-width="1.6"/>
+    <text class="bt" x="96" y="26" text-anchor="middle">LDPC decode → bits</text>
+    <text class="dim" x="96" y="44" text-anchor="middle">throughput ∝ log₂(1+SINR)</text>
+    <text class="dim" x="96" y="58" text-anchor="middle">= the sum-rate we score</text>
+  </g>
+
+  <!-- ===================== FEEDBACK ROW ===================== -->
+  <g transform="translate(40,526)">
+    <rect width="210" height="64" rx="9" fill="var(--rose-fill)" stroke="var(--rose)" stroke-width="1.6"/>
+    <text class="bt" x="105" y="26" text-anchor="middle">channel estimate (UE)</text>
+    <text class="dim" x="105" y="44" text-anchor="middle">from CSI-RS pilots</text>
+    <text class="dim" x="105" y="58" text-anchor="middle">ĥ_k(f) — 64 × N_f complex</text>
+  </g>
+  <g transform="translate(288,518)">
+    <rect width="190" height="80" rx="9" fill="var(--panel)" stroke="var(--rose)" stroke-width="2.6"/>
+    <text class="bt" x="95" y="26" text-anchor="middle">ENCODER (UE)</text>
+    <text class="dim" x="95" y="44" text-anchor="middle">angle–delay transform</text>
+    <text class="dim" x="95" y="58" text-anchor="middle">+ CsiNet+ → codeword z</text>
+    <text class="dim" x="95" y="74" text-anchor="middle" fill="var(--rose)">~10⁴ numbers → ~256 bits</text>
+  </g>
+  <g transform="translate(516,526)">
+    <rect width="190" height="64" rx="9" fill="var(--rose-fill)" stroke="var(--rose)" stroke-width="1.6"/>
+    <text class="bt" x="95" y="26" text-anchor="middle">uplink report</text>
+    <text class="dim" x="95" y="44" text-anchor="middle">PUCCH / PUSCH</text>
+    <text class="dim" x="95" y="58" text-anchor="middle">at f_UL ≠ f_DL</text>
+  </g>
+  <g transform="translate(744,518)">
+    <rect width="190" height="80" rx="9" fill="var(--panel)" stroke="var(--rose)" stroke-width="2.6"/>
+    <text class="bt" x="95" y="26" text-anchor="middle">DECODER (gNB)</text>
+    <text class="dim" x="95" y="44" text-anchor="middle">z → Ĥ, the reconstructed</text>
+    <text class="dim" x="95" y="58" text-anchor="middle">64 × K channel matrix</text>
+    <text class="dim" x="95" y="74" text-anchor="middle" fill="var(--rose)">error here = wrong beams</text>
+  </g>
+  <g transform="translate(972,518)">
+    <rect width="220" height="80" rx="9" fill="var(--rose-fill)" stroke="var(--rose)" stroke-width="1.8"/>
+    <text class="bt" x="110" y="26" text-anchor="middle">build W — RZF</text>
+    <text class="dim" x="110" y="46" text-anchor="middle">W = Ĥ (ĤᴴĤ + μI)⁻¹</text>
+    <text class="dim" x="110" y="62" text-anchor="middle">μ = K / snr</text>
+    <text class="dim" x="110" y="76" text-anchor="middle">then rescale to ‖W‖²_F = snr</text>
+  </g>
+
+  <!-- localization branch -->
+  <g transform="translate(470,622)">
+    <rect width="230" height="42" rx="9" fill="var(--panel)" stroke="var(--rose)" stroke-width="1.4" stroke-dasharray="5 4"/>
+    <text class="bt" x="115" y="26" text-anchor="middle">LOC HEAD  z → [X, Y] + σ</text>
+  </g>
+  <text class="dim" x="712" y="648">the ISAC second task — same codeword, no extra overhead</text>
+
+  <!-- ===================== NOTES ===================== -->
+  <g transform="translate(40,676)">
+    <text class="dim" x="0" y="0" fill="var(--rose)">WHY THE LOOP EXISTS (FDD):</text>
+    <text class="dim" x="176" y="0">uplink and downlink use different carriers, so the gNB cannot infer h from what it receives —</text>
+    <text class="dim" x="176" y="16">no reciprocity, unlike TDD. The channel must be measured at the UE and reported back, and the report costs spectrum.</text>
+    <text class="dim" x="0" y="34" fill="var(--teal)">WHAT THIS THESIS REPLACES:</text>
+    <text class="dim" x="176" y="34">the two solid-outlined rose blocks (encoder / decoder), normally 3GPP Type-II codebooks. Everything else is standard NR.</text>
+  </g>
+</svg>

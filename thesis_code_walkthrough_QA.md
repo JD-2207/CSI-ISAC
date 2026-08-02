@@ -2978,7 +2978,47 @@ weight $\mathbf{w}\in\mathbb{C}^{64}$ — the **precoder**. The UE then receives
 $$ y = \sum_{i=1}^{64} w_i^{*} h_i = \mathbf{w}^{H}\mathbf{h}, \qquad \text{received power} = \bigl\lvert \mathbf{w}^{H}\mathbf{h}\bigr\rvert^{2}. $$
 
 By choosing the *phases* in $\mathbf{w}$ you make all 64 waves arrive crest-on-crest at the UE instead of
-cancelling — you have aimed a **beam** without moving anything physical. That power is largest when
+cancelling — you have aimed a **beam** without moving anything physical.
+
+*A worked example with four antennas.* Shrink to $N_t = 4$ so every number can be written out. Take a UE
+whose path reaches all four elements with equal strength but with a constant phase step of $90^{\circ}$
+between neighbours — the geometry of §Topic 8's steering vector, where the extra distance to each successive
+element delays the wave a little more. Then $h_i = e^{-\mathrm{j}i\pi/2}$ for $i = 0,1,2,3$, i.e.
+
+$$ \mathbf{h} = \bigl[\,1,\; -\mathrm{j},\; -1,\; \mathrm{j}\,\bigr]^{\!\top}, \qquad \lVert\mathbf{h}\rVert^{2} = 4 . $$
+
+**Case 1 — no precoding** (drive all elements identically, $\mathbf{w} = \tfrac{1}{2}[1,1,1,1]^{\!\top}$,
+the $\tfrac12$ making it unit-norm):
+
+$$ y = \mathbf{w}^{H}\mathbf{h} = \tfrac{1}{2}\bigl(1 - \mathrm{j} - 1 + \mathrm{j}\bigr) = 0 . $$
+
+The four waves arrive at $0^{\circ}, -90^{\circ}, -180^{\circ}, -270^{\circ}$; element 0 and element 2 are
+exactly out of phase and annihilate, and so do elements 1 and 3. **Full transmit power, zero received
+power.** This is "cancelling" in the literal sense.
+
+**Case 2 — matched filter**, $\mathbf{w} = \mathbf{h}/\lVert\mathbf{h}\rVert = \tfrac12[1,-\mathrm{j},-1,\mathrm{j}]^{\!\top}$.
+The conjugate in $\mathbf{w}^{H}$ pre-rotates each element by exactly the phase the channel will later
+subtract, so every term becomes a positive real number, $w_i^{*}h_i = \tfrac12\lvert h_i\rvert^{2} = \tfrac12$:
+
+$$ y = \mathbf{w}^{H}\mathbf{h} = \frac{\lVert\mathbf{h}\rVert^{2}}{\lVert\mathbf{h}\rVert} = \lVert\mathbf{h}\rVert = 2, \qquad \lvert y\rvert^{2} = 4 = N_t . $$
+
+Nothing cancels; all four contributions add crest-on-crest. Note the same total transmit power was used in
+both cases ($\lVert\mathbf{w}\rVert = 1$ either way) — only the phases changed, and the received power went
+from $0$ to $4$.
+
+**Case 3 — aimed at the wrong angle**, say a beam built for a $45^{\circ}$ phase step instead of $90^{\circ}$
+($w_i = \tfrac12 e^{-\mathrm{j}i\pi/4}$). Now the residual phase step $\theta - \phi = 45^{\circ}$ survives and
+the terms partly cancel:
+
+$$ y = \tfrac12\sum_{i=0}^{3} e^{-\mathrm{j}i\pi/4} = \tfrac12\cdot\frac{1-e^{-\mathrm{j}\pi}}{1-e^{-\mathrm{j}\pi/4}}, \qquad \lvert y\rvert^{2} \approx 1.71 . $$
+
+That is $1.71/4 \approx 0.43$ of the peak, i.e. **$-3.7$ dB for a $45^{\circ}$ pointing error** — the
+quantitative version of "aiming error costs power", and the reason CSI feedback needs to preserve phase
+accurately.
+
+Scaling back up to the real array: with $N_t = 64$ the matched filter gives
+$\lvert y\rvert^{2} = \lVert\mathbf{h}\rVert^{2} = 64$ against a per-element power of $1$, an **array gain of
+$10\log_{10}64 \approx 18$ dB** bought purely by phase alignment. That power is largest when
 $\mathbf{w}$ points the same way as $\mathbf{h}$, so the ideal single-user precoder is
 $\mathbf{w}=\mathbf{h}/\lVert\mathbf{h}\rVert$ ("matched filter"). **Note what this implies: only the
 *direction* of $\mathbf{h}$ matters to precoding, never its overall size.** Hold onto that — it is the entire
@@ -2999,7 +3039,410 @@ superimposed**, because the air adds everything. User $j$ therefore receives
 
 $$ y_j = \mathbf{h}_j^{H}\mathbf{x} + n_j = \underbrace{\mathbf{h}_j^{H}\mathbf{w}_j s_j}_{\text{wanted}} \;+\; \underbrace{\sum_{k\neq j}\mathbf{h}_j^{H}\mathbf{w}_k s_k}_{\textbf{interference}} \;+\; n_j . $$
 
-Stare at the middle term. The gNB **cannot** switch a beam off for one user. The only defence is to choose
+Collecting all $K$ users' received scalars into one vector $\mathbf{y} = [y_1,\dots,y_K]^{\!\top}$ — each row
+of $H^{H}$ being one user (§A.0) — the same statement becomes a single matrix equation:
+
+$$ \boxed{\;\mathbf{y} \;=\; H^{H}W\mathbf{s} + \mathbf{n} \;=\; H_{\text{eff}}\,\mathbf{s} + \mathbf{n},\qquad H_{\text{eff}} \triangleq H^{H}W \in \mathbb{C}^{K\times K}.\;} $$
+
+Everything in that equation is complex: $\mathbf{s},\mathbf{y},\mathbf{n} \in \mathbb{C}^{K}$ and
+$H_{\text{eff}} \in \mathbb{C}^{K\times K}$. This is the standard **complex baseband** description of a radio
+link. The physical signal on the antenna is of course a real waveform, $\sqrt{2}\,\Re\{y\,e^{\mathrm{j}2\pi
+f_c t}\}$ at carrier $f_c$, but tracking that carrier oscillation adds nothing — what carries information is
+the slowly varying amplitude and phase riding on it, and one complex number holds exactly that pair (its real
+part the in-phase component $I$, its imaginary part the quadrature component $Q$). The same convention is
+already in force everywhere upstream: $\mathbf{h}$ is complex (§A.1) because a propagation path scales *and*
+delays a wave; $\mathbf{s}$ is complex because a QAM constellation point *is* a point in the $I/Q$ plane;
+$\mathbf{n}$ is complex circularly-symmetric Gaussian, independent noise on $I$ and on $Q$. A real-valued
+model could not even express a phase rotation, which is the one thing beamforming is built on (§A.2).
+Receivers recover $\Re$ and $\Im$ separately by mixing with $\cos$ and $\sin$, so the complex sample is not a
+mathematical convenience — it is what the hardware actually measures.
+
+Two clarifications about $\mathbf{s} \in \mathbb{C}^{K}$ specifically, since its two properties come from
+completely different places and are easy to merge by mistake:
+
+- **"Complex" is not a consequence of QAM.** It is a consequence of *linear modulation in complex baseband*,
+  which every practical constellation obeys — QPSK, $\pi/2$-BPSK, 16/64/256/1024-QAM alike are all just sets
+  of points in the $I/Q$ plane, differing only in how many points and where. 5G NR does use QAM families
+  (TS 38.211 §5.1: QPSK through 1024-QAM in DL, plus $\pi/2$-BPSK for DFT-s-OFDM in UL), so in *this* system
+  $s_k$ is indeed a QAM point — but if you swapped the constellation the model would not change one symbol.
+  What actually matters downstream is much weaker than "QAM": only that the symbols are zero-mean, unit-power
+  and mutually uncorrelated, $\mathbb{E}[\mathbf{s}\mathbf{s}^{H}] = I$, which is what C.3's power
+  normalization and the SINR expressions rely on.
+- **"$K$ entries" is not an orthogonality statement.** $\mathbf{s}$ has $K$ components for the plain reason
+  that there are $K$ users and each gets *one* symbol per resource element — $s_k$ is simply "the data
+  intended for user $k$" on this subcarrier, in this OFDM symbol. The users are emphatically **not** placed
+  in pre-existing orthogonal dimensions; that is precisely what makes MU-MIMO hard. They share the *same*
+  time and the *same* frequency, and the only thing separating them is space — the fact that their channel
+  vectors $\mathbf{h}_k$ point in different directions in $\mathbb{C}^{64}$. That separation is neither
+  automatic nor exact: it must be *manufactured* by the precoder, and it succeeds only to the extent that
+  $H_{\text{eff}}$ comes out diagonal. If two users' channels are nearly parallel, no choice of $W$ makes
+  them orthogonal at full gain — the failure mode quantified in C.2.1. So orthogonality is the *goal* of the
+  design, not a property of $\mathbf{s}$.
+
+  (Contrast this with schemes where orthogonality really is built in: OFDMA gives each user a *different*
+  subcarrier, TDMA a different time slot. Those are safe but spend $K$ times the resources. MU-MIMO's whole
+  proposition is reusing one resource $K$ times over, paid for by needing accurate CSI — which is exactly why
+  this thesis cares so much about what feedback error does to inter-user geometry.)
+
+Read entry by entry, $y_j = \sum_k [H_{\text{eff}}]_{jk}\,s_k + n_j$: the **diagonal** entry
+$[H_{\text{eff}}]_{jj} = \mathbf{h}_j^{H}\mathbf{w}_j$ multiplies user $j$'s own symbol (the wanted term)
+while the **off-diagonal** entries of row $j$ multiply everybody else's symbols (the interference sum). So
+the whole multi-user problem compresses to one sentence — *make $H_{\text{eff}}$ as diagonal as possible* —
+and that $K\times K$ matrix is precisely what C.1 sets out to control and what the code computes as `Heff`
+(l.107). Note the shapes: $H^{H}$ is $K\times 64$ and $W$ is $64\times K$, so the 64 antennas are summed away
+and what survives is purely a user-to-user table.
+
+**Where this sits in the whole system.** Equations (A.3) are one slice of a much longer chain, and the three
+figures below place that slice in the complete 5G FDD massive MU-MIMO OFDM system — first as a block diagram
+of the transmitter, channel and receiver; then as the signal structure those blocks operate on; then as the
+spatial picture that explains why the precoder is the delicate part.
+
+![Textbook-style block diagram of the downlink in which every arrow carries the name of the signal at that point and the number of the equation defining it. K user QAM streams s_k(f) enter the linear precoder W(f), whose output on antenna i is x_i(f), Eq. 1. Each of the 64 antenna branches then passes through an N_f-point IDFT giving the time samples x_i[n], Eq. 2; cyclic-prefix insertion with parallel-to-serial conversion giving x-tilde_i[n], Eq. 3; a digital-to-analogue converter giving the continuous complex baseband waveform x-tilde_i(t), Eq. 4; and an RF up-converter giving the real passband waveform p_i(t), Eq. 5, radiated by the 8 by 8 uniform planar array at 3.5 GHz. Dashed vertical lines mark the three domains: digital, analog baseband and passband. Rays cross the multipath channel h_k(f) to K single-antenna users, each receiving r_k(t), Eq. 6, then sampling, removing the cyclic prefix and applying the DFT to obtain the per-subcarrier scalar y_k(f), Eq. 7, and finally equalizing and detecting to obtain the symbol estimate s-hat_k, Eq. 8. A dashed feedback path runs right to left: the user estimates h-hat_k(f) from CSI-RS pilots, the encoder compresses it to a B-bit codeword z, the codeword is reported on the uplink carrier f_UL which differs from f_DL, the decoder at the gNB reconstructs H-hat, and regularized zero forcing produces W(f), Eq. 9, which feeds back into the precoder. The nine equations are listed in two columns beneath the diagram.](figures/mumimo_ofdm_blockdiagram.svg)
+
+Read left to right, Figure 1 is the physical realization of Eq. (1)–(3): the precoder mixes the $K$ symbol
+streams into $N_t$ antenna signals; everything downstream of it (IDFT, cyclic prefix, RF) is a *per-antenna*
+operation, and everything upstream (coding, modulation) is *per-user*. **The precoder is the only stage in
+the entire chain that couples the users to one another** — which is why the whole thesis lives there. Note
+also that the receiver never sees $W$: the UE simply equalizes whatever effective scalar arrives, so a bad
+precoder cannot be repaired downstream.
+
+**The precoder as a multiplexer.** That reading is the right one, provided the word is qualified: $W$ is a
+**spatial** multiplexer, and it multiplexes by *superposition* rather than by *partition*. A classical
+multiplexer — TDM, FDM, the OFDMA scheduler one layer up — hands each user a disjoint slice of a shared
+resource: your subcarriers are not my subcarriers, so nothing ever overlaps and demultiplexing is a matter of
+picking the right slice back out. The linear precoder does the opposite. All $K$ users occupy the **same**
+subcarrier, the same OFDM symbol, the same 64 antennas, at the same instant; what separates them is only the
+direction their energy is steered in. In terms of the two indices of $W(f) \in \mathbb{C}^{N_t\times K}$ this
+is a fan-out followed by a fan-in: reading down column $k$, the single symbol $s_k(f)$ is copied to all $N_t$
+antennas with a different complex weight each (fan-out, $1 \to N_t$); reading across row $i$, antenna $i$ then
+adds up the $K$ contributions destined for different users and radiates their **sum** as the one scalar
+$x_i(f)$ (fan-in, $K \to 1$). The map is $\mathbb{C}^{K} \to \mathbb{C}^{N_t}$, so it is a $K$-to-$N_t$
+multiplexer in the same sense that a matrix is a mixer, and it is a beamformer at the same time — the two are
+not separate blocks, the weight that multiplexes user $k$ onto antenna $i$ *is* the phase that steers user
+$k$'s beam.
+
+Where a conventional multiplexer is paired with a demultiplexer at the far end, here **the channel performs the
+demultiplexing** and it does so imperfectly. The UE cannot undo $W$; it never sees it. What it sees is
+$H_{\text{eff}} = H^{H}W$, and the users come apart only to the extent that this $K\times K$ matrix is close to
+diagonal — off-diagonal entries are the residue of an imperfect demultiplexing, and they arrive as
+interference, not as recoverable signal. A TDM multiplexer is exact by construction; a spatial one is exact
+only if the users' channels are orthogonal, which they never quite are. **That gap is the whole subject of
+Topic 25**: $\mu$, the conditioning of $A$, and the eigenvalue spread of §C.2 are all statements about how
+badly this particular multiplexer leaks.
+
+**What the $N_t$ IDFT blocks are for, and what they compute.** Everything so far has been written for *one*
+subcarrier, so the natural first guess — that the vector $\mathbf{x} = W\mathbf{s}$ is what enters an IDFT —
+mixes up the two axes that the transmitter is juggling. Lay them out explicitly. There are two indices:
+the **antenna** $i = 1,\dots,N_t$ and the **subcarrier** $f = 0,\dots,N_f-1$. Precoding happens
+*independently on every subcarrier*, because the channel is different on each one:
+
+$$ \mathbf{x}(f) \;=\; W(f)\,\mathbf{s}(f) \quad\Longleftrightarrow\quad x_i(f) \;=\; \sum_{k=1}^{K} W_{ik}(f)\,s_k(f), \qquad f = 0,\dots,N_f-1 . $$
+
+There is **one precoding matrix per subcarrier, not one per antenna**: $W(f) \in \mathbb{C}^{N_t \times K}$,
+so the family is $\{W(0),\dots,W(N_f-1)\}$ — $N_f$ matrices in total. In $W_{ik}(f)$ the index $i$ merely
+selects the **row** of that single matrix, i.e. antenna $i$'s share of it, exactly as $k$ selects the column
+(user $k$'s beam). Written the other way round, column $k$ of $W(f)$ is the beam $\mathbf{w}_k(f)\in
+\mathbb{C}^{N_t}$ of §A.2, and row $i$ is "what antenna $i$ is told to do for each of the $K$ users on this
+subcarrier". The per-antenna scalar $x_i(f)$ is then the inner product of that row with $\mathbf{s}(f)$,
+which is just the $i$-th component of the matrix–vector product $\mathbf{x}(f) = W(f)\mathbf{s}(f)$ — the same
+Eq. (1), read one entry at a time. (In a real gNB the frequency granularity is coarser: one $W$ is reused
+across a subband of adjacent subcarriers, since the channel barely changes over a few hundred kHz. The code
+mirrors this with `sc_stride`, evaluating the loss on a subsampled set of subcarriers rather than all $N_f$.)
+
+**Notation for the three domains.** The frequency-domain sample, the time-domain sample and the analog
+waveform all belong to antenna $i$, so they share the letter $x$ and are told apart by their argument:
+**round brackets with $f$ mean frequency domain** ($x_i(f)$, one value per subcarrier), **square brackets
+with $n$ mean discrete time** ($x_i[n]$, one value per sample), and **round brackets with $t$ mean continuous
+time** ($\tilde x_i(t)$, an analog voltage defined at every instant). Many textbooks — Proakis among them — instead capitalize the
+frequency-domain quantity, writing $X_k$ for the symbol on subcarrier $k$ and $x_n$ for the time sample; that
+convention is avoided here only because capitals already denote matrices throughout this doc ($W$, $H$,
+$H_{\text{eff}}$), and $\mathbf{x}(f) = W(f)\mathbf{s}(f)$ is a vector, not a matrix. Bold stays reserved for
+vectors, so $\mathbf{x}(f) \in \mathbb{C}^{N_t}$ is the whole antenna vector on subcarrier $f$ and the plain
+italic $x_i(f)$ is its $i$-th entry.
+
+**In what sense a QAM point is a frequency-domain quantity.** The symbol $s_k(f)$ is a point of the
+constellation of Figure 2d — a complex number $s = I + \mathrm{j}Q$ with $\mathbb{E}[|s|^2]=1$ — and it is
+*already* a frequency-domain sample, not something that gets transformed into one later. Nothing was measured
+and analysed to obtain it: the data is **born in the frequency domain**, and the IDFT that follows is a
+*synthesis* step, not an *analysis* step. This is the one place where OFDM inverts the usual textbook order,
+in which a waveform exists first and its spectrum is computed afterwards.
+
+The meaning of the number is read off the IDFT itself. In
+$x_i[n] = N_f^{-1/2}\sum_f x_i(f)e^{\mathrm{j}2\pi fn/N_f}$ the sample $x_i(f)$ is the **coefficient of the
+complex sinusoid $e^{\mathrm{j}2\pi fn/N_f}$** — the discrete Fourier series coefficient of the waveform about
+to be transmitted. So the I/Q plane and the frequency domain are the same picture with two labels:
+
+$$ |s_k(f)| \;=\; \text{amplitude of the tone on subcarrier } f, \qquad \angle s_k(f) \;=\; \text{its starting phase.} $$
+
+A 16-QAM point at $(I,Q)=(3,1)/\sqrt{10}$ is the instruction *"transmit the subcarrier-$f$ tone with relative
+amplitude $|s| = \sqrt{3^2+1^2}/\sqrt{10} = 1$ and phase $\arctan(1/3) = 18.4^\circ$"*. Moving around the constellation moves the
+tone's amplitude and phase; it does not move it in frequency. The frequency itself is fixed by the index $f$
+alone — $f\,\Delta f$ hertz from the carrier, with $\Delta f = 30$ kHz — which is why the constellation and the
+spectrum can be drawn as two separate panels of Figure 2 without contradiction: panel (d) says *how much and
+with what phase*, panel (a) says *where*.
+
+Panel (a) also shows what "the frequency domain" means here physically. The index $f$ is discrete, one value
+per subcarrier, but the radiated waveform has a continuous spectrum: each subcarrier contributes a sinc
+centred at $f\,\Delta f$, of width $1/T_u$, **scaled by its own complex QAM value**. Those sincs overlap
+heavily, yet each is zero at every *other* subcarrier's centre, so sampling the received spectrum at
+$f'\Delta f$ recovers $s_{k}(f')$ with no contribution from its neighbours. That is the orthogonality of OFDM,
+and it is what allows the chain to be described subcarrier by subcarrier — one QAM point per user per
+resource element, one $K\times K$ system per subcarrier, all of them independent.
+
+Collect the results into one $N_t \times N_f$ table, antennas down, subcarriers across. Then the division
+of labour is easy to state: **the precoder works down the columns (mixing users, one subcarrier at a time),
+and each IDFT works along a row (turning one antenna's spectrum into that antenna's time waveform).** That is
+why there are $N_t$ of them and not $K$ — the IDFT sits *after* the users have already been mixed, so it no
+longer knows or cares that there were $K$ of them. Row $i$ is antenna $i$'s frequency-domain signal, and its
+$N_f$-point inverse DFT is
+
+$$ \boxed{\;x_i[n] \;=\; \frac{1}{\sqrt{N_f}}\sum_{f=0}^{N_f-1} x_i(f)\,e^{\,\mathrm{j}2\pi fn/N_f} \;=\; \frac{1}{\sqrt{N_f}}\sum_{f=0}^{N_f-1}\Bigl(\sum_{k=1}^{K} W_{ik}(f)\,s_k(f)\Bigr) e^{\,\mathrm{j}2\pi fn/N_f},\;}\qquad n = 0,\dots,N_f-1 $$
+
+with $1/\sqrt{N_f}$ the usual unitary normalization (so the transform preserves energy, as in
+Proakis Eq. 11.2-20). The next block prepends the cyclic prefix, $\tilde x_i[n] = x_i[(n)_{N_f}]$ for
+$n = -N_{\text{cp}},\dots,N_f-1$, i.e. it copies the last $N_{\text{cp}}$ samples to the front
+(Figure 2b), and serializes. Everything to this point is still **discrete**: $x_i[n]$ and $\tilde x_i[n]$ are
+finite lists of complex numbers held in the gNB's digital front end, not signals. The transition to continuous
+time happens in the next block, the D/A converter, which interpolates the samples with a reconstruction
+pulse $g(\cdot)$ at the sampling rate $1/T_s = N_f\Delta f$ (for $N_f = 4096$ and $\Delta f = 30$ kHz, about
+$122.88$ Msample/s):
+
+$$ \tilde x_i(t) \;=\; \sum_{n} \tilde x_i[n]\,g(t - nT_s), \qquad T_s = \frac{1}{N_f\,\Delta f}, $$
+
+with $g$ ideally $\operatorname{sinc}(t/T_s)$ and in practice a shaped filter followed by the analog
+reconstruction filter. Written as a convolution the same operation reads
+
+$$ \tilde x_i(t) \;=\; \Bigl[\sum_n \tilde x_i[n]\,\delta(t - nT_s)\Bigr] * g(t), $$
+
+which is the form that explains the images of Figure 3f: multiplying by an impulse train in time makes the
+spectrum periodic with period $1/T_s$, and convolving with $g$ in time multiplies by $G(f)$ in frequency,
+which is what removes the copies. Until this block the samples are only numbers; the pulse shape is what the
+converter gives them.
+
+**Three meanings of "symbol".** The word is used for three different objects in this section and they are
+easy to conflate. A **QAM symbol** is one constellation point $s_k(f)$, carrying $\log_2 M$ bits, occupying
+one subcarrier of one OFDM symbol. An **OFDM symbol** is the whole block of $N_f$ subcarriers over one
+$T_u$ interval — the unit that the IDFT produces and the cyclic prefix protects, and the column unit of the
+resource grid in Figure 2c. A **sample** $x_i[n]$ or $\tilde x_i[n]$ is neither: it is one number of the time
+sequence, a fixed-point value of typically 12–16 bits for $\Re$ and the same for $\Im$, with no
+bit-to-constellation mapping of its own. Bits become constellation points once, at the QAM mapper before the
+precoder; everything downstream of that moves numbers around.
+
+**The same operation in frequency.** Transforming the convolution turns it into a product, and because
+$\mathcal{F}\{\delta(t - nT_s)\} = e^{-\mathrm{j}2\pi f nT_s}$, each shifted pulse contributes that phase
+ramp times $G(f)$:
+
+$$ \boxed{\;\tilde X_i(f) \;=\; \underbrace{\Bigl(\sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s}\Bigr)}_{\text{periodic in } f \text{ with period } 1/T_s} \; G(f).\;} $$
+
+Reading the two factors is reading Figure 3f. The bracket is the discrete-time Fourier transform of the
+sample sequence, and it is **periodic with period $1/T_s$** — replacing $f$ by $f + 1/T_s$ multiplies every
+term by $e^{-\mathrm{j}2\pi n} = 1$. That periodicity *is* the train of images: sampling cannot produce a
+spectrum that dies away, only one that repeats. The second factor is the rectangle of width $1/T_s$, so the
+product keeps exactly one period and discards the rest. Since $|G(f)|$ is constant across the occupied band,
+inside that surviving period the shape is untouched.
+
+The periodicity is implicit in that form — it has to be checked rather than seen. Poisson's summation formula
+gives the same quantity as a sum over *copies* instead of a sum over *samples*, and there the shifts are
+explicit:
+
+$$ \sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s} \;=\; \frac{1}{T_s}\sum_{m=-\infty}^{\infty} \tilde X_{i,c}\!\left(f - \frac{m}{T_s}\right), $$
+
+where $\tilde X_{i,c}$ is the spectrum of the continuous waveform the samples were taken from. The $m = 0$
+term is the curve of Figure 3b and every other $m$ is a replica of it at $f - m/T_s$ — the dashed images of
+Figure 3f. The two sides are the same function written from the two directions, and the second is the one to
+picture.
+
+The two summation ranges are not in conflict, although they look it: the left sum runs over all $n$ and the
+right over all $m$, while one OFDM symbol has only $N_f + N_{\text{cp}}$ samples. Take
+$\tilde x_{i,c}(t)$ to be the waveform of that one symbol, already zero outside
+$[-T_{\text{cp}}, T_u)$. Its samples are then zero outside the finite range as well, so the infinite sum on
+the left *is* the finite one — the missing terms are zero rather than neglected, and the identity is exact.
+Finite support in time and an endless train of copies in frequency are statements about different axes; a
+signal of finite duration still repeats forever in $f$, because nothing stops the periodicity. What the
+finite support does control is the *shape* being replicated: $\tilde X_{i,c}$ is the transform of a
+time-limited waveform, hence the sinc smearing of width $1/T_u$ already present in Figure 3b, which Poisson
+then copies every $1/T_s$.
+
+**Computing $\tilde X_{i,c}(f)$ by hand.** The quantity being replicated is short enough to derive in three
+lines, and doing so shows where the sincs come from. Write the one-symbol waveform as a windowed sum of
+tones, with the time origin at the centre of the window — a choice that removes a linear phase and changes
+nothing physical — and with $c_m = x_i(m)$ the precoder output on subcarrier $m$:
+
+$$ \tilde x_{i,c}(t) \;=\; \Bigl(\sum_m c_m\,e^{\,\mathrm{j}2\pi m \Delta f\, t}\Bigr)\,\mathrm{rect}\!\left(\frac{t}{T_u}\right). $$
+
+Transform term by term. Each tone contributes an integral over the window,
+$\int_{-T_u/2}^{T_u/2} e^{-\mathrm{j}2\pi(f - m\Delta f)t}\,\mathrm{d}t = T_u\,\operatorname{sinc}\!\bigl((f - m\Delta f)T_u\bigr)$
+with $\operatorname{sinc}(x) = \sin(\pi x)/(\pi x)$, so
+
+$$ \boxed{\;\tilde X_{i,c}(f) \;=\; T_u\sum_m c_m\,\operatorname{sinc}\!\bigl((f - m\Delta f)\,T_u\bigr) \;=\; T_u\sum_m c_m\,\operatorname{sinc}(u - m),\qquad u = f/\Delta f.\;} $$
+
+Only two standard facts are used: a rectangular window of length $T_u$ transforms to a sinc of width
+$1/T_u$, and multiplying by $e^{\mathrm{j}2\pi m\Delta f t}$ shifts that sinc to $m\Delta f$. Linearity does
+the rest, and the result is precisely the weighted sinc sum plotted in Figure 3b.
+
+The consistency check closes the loop with Figure 2a. On a subcarrier centre $f = k\Delta f$ the argument
+$u - m$ is the integer $k - m$, and $\operatorname{sinc}$ of a non-zero integer is zero, so every term but
+one dies:
+
+$$ \tilde X_{i,c}(k\Delta f) \;=\; T_u\,c_k . $$
+
+Sampling the continuous spectrum on the subcarrier grid returns the precoder output itself — that is the
+orthogonality of Figure 2a and the dots of Figure 3b, obtained here as a consequence rather than assumed. If
+the derivation is repeated strictly, with the cyclic prefix included, the window is $T_{\text{cp}} + T_u$
+rather than $T_u$; the sincs become slightly narrower and their nulls no longer land on the subcarrier grid,
+so the clean collapse above is the statement for the useful part alone. That is the relevant one, since the
+receiver discards the prefix before its DFT.
+
+This also exposes the one idealization in Figure 3f. A strictly time-limited signal cannot be strictly
+band-limited, so the sinc tails of $\tilde X_{i,c}$ decay but never vanish, consecutive replicas overlap a
+little, and no $G(f)$ removes them perfectly; the residue is out-of-band emission. It is the reason NR
+occupies 3276 of the 4096 subcarriers rather than all of them — the unused edges are the guard band into
+which the tails are allowed to fall before the spectral mask applies, and the reason the drawing shows the
+curve falling away *before* the edge of $|G(f)|$ rather than reaching it.
+
+It also shows what fixes the sample rate. The replicas are spaced $1/T_s = 122.88$ MHz apart while the
+occupied band is 100 MHz wide, so consecutive copies leave a 22.88 MHz gap, and $G(f)$ can suppress them while
+still being flat across everything that carries data. Had the sample rate been lower than the occupied
+bandwidth the copies would overlap, no filter could separate them, and the reconstruction would be wrong —
+that is aliasing.
+
+Two limits of this expression are worth noting, because they connect the three figures. First, the sum over
+$n$ is **finite in practice** — one OFDM symbol is $N_f + N_{\text{cp}}$ samples, not an endless stream —
+which is why each subcarrier appears smeared into a sinc of width $1/T_u$ (Figure 2a) instead of a spectral
+line, and why Figure 3b is a ragged continuous curve. Second, evaluating that same bracket on the grid $f = k\,\Delta f$
+returns the numbers we started from, $x_i(k)$: the DFT is the DTFT sampled at multiples of $\Delta f$. Those
+are the dots of Figure 3b, and they are the only values the receiver's DFT will read back. Two converters run in parallel, one fed with $\Re\{\tilde x_i[n]\}$ and one with
+$\Im\{\tilde x_i[n]\}$, producing the real and imaginary parts of the same complex baseband waveform
+$\tilde x_i(t)$. The RF stage then up-converts it to the passband signal
+$p_i(t) = \sqrt{2}\,\Re\{\tilde x_i(t)e^{\,\mathrm{j}2\pi f_{\text{DL}}t}\}$ that antenna $i$ radiates — the
+only quantity in the whole chain that is a physical voltage, and the only one that is real-valued (Figure 3).
+
+
+Two things are worth making explicit about this transform, because both are easy to picture wrongly. The
+first concerns its **input**. On a fixed subcarrier, $x_i(f) = \sum_k W_{ik}(f)s_k(f)$ is a sum of $K$
+phasors: term $k$ is the constellation point $s_k(f)$ scaled in length by $|W_{ik}(f)|$ and rotated by
+$\angle W_{ik}(f)$, and $x_i(f)$ is the tip of the resulting chain of arrows in the complex plane. Neither
+$\mathbf{s}(f)\in\mathbb{C}^{K}$ nor $\mathbf{x}(f)\in\mathbb{C}^{N_t}$ can be drawn as a single picture once
+$K>1$ or $N_t>1$ — but the *entries* can, one Argand diagram per user and per antenna, and that is enough to
+see what $W$ does: it produces every antenna's transmit phasor as a weighted, rotated superposition of the $K$
+user phasors. Sweeping $f$ across the band then gives antenna $i$ its input sequence
+$\{x_i(0),\dots,x_i(N_f-1)\}$, which may be drawn as two real $N_f$-point sequences, one of the $\Re$ parts
+and one of the $\Im$ parts.
+
+The second concerns its **output**, and here the two sequences must not be thought of as travelling through
+separately. The IDFT is a *complex* transform: it is one block with a complex input and a complex output, not
+two real IDFTs running side by side. Writing $x_i(f) = I_f + \mathrm{j}Q_f$ and
+$\theta = 2\pi fn/N_f$ and expanding $e^{\mathrm{j}\theta} = \cos\theta + \mathrm{j}\sin\theta$,
+
+$$ \Re\{x_i[n]\} = \tfrac{1}{\sqrt{N_f}}\sum_{f}\bigl(I_f\cos\theta - Q_f\sin\theta\bigr), \qquad
+   \Im\{x_i[n]\} = \tfrac{1}{\sqrt{N_f}}\sum_{f}\bigl(I_f\sin\theta + Q_f\cos\theta\bigr) . $$
+
+**Each output part depends on both input parts** — the in-phase samples of the waveform are not the transform
+of the in-phase samples of the spectrum. The two rails become separate paths only much later, at the D/A and
+RF stage, where
+$\Re\{\tilde x_i[n]\}$ drives the $\cos(2\pi f_{\text{DL}}t)$ branch and $\Im\{\tilde x_i[n]\}$ the
+$-\sin(2\pi f_{\text{DL}}t)$ branch of the I/Q up-converter, which is precisely what
+$\sqrt{2}\,\Re\{\tilde x_i(t)e^{\mathrm{j}2\pi f_{\text{DL}}t}\}$ expands to.
+
+The output index $n$ is indeed a **time** axis: $n$ counts samples at spacing $T_s = 1/(N_f\Delta f)$, so the
+$N_f$ points span the useful symbol duration $T_u = 1/\Delta f = 33.3\ \mu$s at $\Delta f = 30$ kHz
+(Figure 2b). Note that both axes carry $N_f$ points — the DFT is a change of basis, not a compression: the
+same complex numbers are expressed once as *amplitudes of tones* and once as *samples of a waveform*. The two
+axes are reciprocal, and it is worth fixing which number plays which role on each, since the same two numbers
+appear on both in swapped positions:
+
+| | spacing | extent |
+|---|---|---|
+| **time** ($n$) | $T_s = 8.1$ ns | $T_u = N_f T_s = 33.3\ \mu$s |
+| **frequency** ($f$) | $\Delta f = 1/T_u = 30$ kHz | $1/T_s = N_f\Delta f = 122.88$ MHz |
+
+The spacing on one axis is one over the extent of the other. So the subcarriers are spaced by $\Delta f$ and
+the frequency axis *reaches* $1/T_s$; reading $1/T_s$ as the subcarrier spacing would inflate it by a factor
+of $N_f$.
+
+*Why bother.* Read $x_i[n]$ again: it is a sum of $N_f$ complex sinusoids at frequencies $f/N_f$, each
+weighted by the symbol we want to send on that subcarrier. The IDFT is simply **an efficient way to modulate
+$N_f$ orthogonal carriers at once** — a bank of $N_f$ modulators collapsed into one $O(N_f\log N_f)$
+operation (Proakis §11.2-5 makes exactly this argument). The pay-off is on the receiving side: because the
+cyclic prefix makes the linear convolution with the channel look *circular*, and because the DFT diagonalizes
+circular convolution, the UE's DFT undoes all of it and returns one scalar per subcarrier,
+$y_k(f) = \mathbf{h}_k^{H}(f)\mathbf{x}(f) + n_k(f)$ — Eq. (7) of Figure 1. **The entire OFDM apparatus exists to make
+that one-line, per-subcarrier equation true**, which is what lets the rest of Topic 25 reason about a single
+$64\times K$ matrix and forget that a wideband, delay-spread channel was ever involved.
+
+![Four-panel textbook figure of the OFDM signal structure. Panel a plots five overlapping sinc-shaped subcarrier spectra spaced by delta-f equal to one over the useful symbol duration, each peaking exactly where the others are zero, which is the orthogonality condition; delta-f is 30 kHz. Panel b shows one OFDM symbol in time: the last 2.3 microseconds of the 33.3-microsecond useful part are copied in front of it as a cyclic prefix, so any echo with delay shorter than the prefix still lands inside the same symbol and the channel becomes one complex multiplication per subcarrier. Panel c shows the time-frequency resource grid of one resource block, twelve subcarriers by fourteen OFDM symbols, with cells marked as CSI-RS pilots used for channel estimation, DM-RS demodulation pilots sent through the precoder, and data resource elements, each carrying one QAM symbol per user. Panel d shows a 16-QAM constellation in the in-phase and quadrature plane with dashed decision boundaries and a noisy cloud of received samples around one constellation point, normalized so the mean symbol energy is one.](figures/ofdm_qam_structure.svg)
+
+Figure 2 fills in what "one subcarrier, one OFDM symbol" actually means. Panel (a) is why the frequency axis
+can be sliced into $N_f$ independent channels at all; panel (b) is why each of those slices behaves like a
+*single complex number* rather than a filter — the cyclic prefix absorbs the delay spread, which is exactly
+what licenses the scalar Eq. (7); panel (c) shows where the pilots that produce $\hat{\mathbf h}_k$ live, and
+therefore what the feedback loop is measuring; panel (d) is where the sum-rate becomes bits, since the SINR
+the precoder achieves decides how dense a constellation the link can carry.
+
+![Four-panel figure of what leaves one antenna. Panel a shows the complex baseband waveform x-tilde_i(t) of one OFDM symbol drawn as two real rails, the in-phase part solid and the quadrature part dashed, with the cyclic prefix shaded at the front and the identical tail samples shaded at the end. Panel b shows its spectrum: the coherent sum of the sinc-shaped subcarrier spectra of Figure 2a, each weighted by its own QAM symbol, giving a ragged curve that fills the 100 MHz occupied bandwidth and falls away outside it, with dots marking the subcarrier centres where every sinc but one is zero. The curve differs on the two sides of zero hertz, so the spectrum is asymmetric, which is only possible because the signal is complex. Panel c shows the real passband waveform p_i(t), a fast carrier oscillation confined inside the envelope given by the magnitude of x-tilde_i(t), drawn with 34 cycles instead of the roughly 117000 cycles per OFDM symbol at 3.5 GHz, its peaks illustrating the high peak-to-average power ratio of OFDM. Panel d shows its spectrum: the same curve reappears at plus f-DL and its mirror image at minus f-DL, because the spectrum of a real signal is Hermitian-symmetric, so the negative-frequency lobe carries no new information. Panel e zooms in on the digital-to-analogue step: twenty-two of the samples x-tilde_i[n] are drawn as stems with dots and the continuous waveform the converter produces is drawn through them, passing exactly through every dot, with the sample period T_s of 8.1 nanoseconds marked. Panel f shows the same step in frequency: a sampled signal has the panel-b spectrum repeated every one over T_s, drawn as dashed image copies on both sides, and the reconstruction filter G of f is the flat window that keeps the central copy and removes the images.](figures/passband_baseband.svg)
+
+Figure 3 shows the two waveforms side by side, and the contrast between them is the point. In panel (a)
+$\tilde x_i(t)$ is drawn as what it is — a pair of real waveforms, the I rail and the Q rail — and no antenna
+could radiate it, because there is no such thing as a complex voltage. Panel (c) is what the antenna actually
+carries: a single real oscillation at $f_{\text{DL}}$ whose amplitude and phase are being pushed around by
+$\tilde x_i(t)$, so that $|\tilde x_i(t)|$ appears as its envelope. The drawing shows 34 carrier cycles per
+symbol; the real ratio is $f_{\text{DL}}T_u \approx 117{,}000$, which is why the two time scales — nanoseconds
+for the carrier, tens of microseconds for the symbol — can never appear in one honest picture.
+
+Panel (b) is Figure 2a seen from far away. There the five sincs of five adjacent subcarriers were drawn
+individually; here all of them are added coherently, each weighted by its own $s_k(f)$, which is what the
+spectrum of one OFDM symbol actually looks like: a ragged curve rather than a line spectrum, ragged because
+neighbouring sincs interfere everywhere *except* at the subcarrier centres, where all but one of them vanish.
+Those centres are the dots, and they are the only points the receiver ever samples — which is why the rest of
+the doc can speak of "the symbol on subcarrier $f$" as though the spectrum consisted of isolated values.
+
+The frequency panels also say something the time panels only hint at. The baseband spectrum (b) is
+**asymmetric**: the
+subcarriers below DC carry different data from those above it, and a signal is allowed to have such a spectrum
+only if it is complex. Taking the real part at up-conversion destroys that freedom. A real signal must satisfy
+$P_i(-f) = P_i^{*}(f)$, so panel (d) shows the baseband shape translated to $+f_{\text{DL}}$ *together with*
+its mirror image at $-f_{\text{DL}}$; the negative-frequency lobe is a consequence of realness and carries no
+information that the positive one does not already have. This is exactly why the whole of §A.3 — and the whole
+thesis — works with the complex baseband quantity and never with $p_i(t)$: one lobe holds all the information,
+and the $\mathbb{C}^{64}$ channel vector $\mathbf{h}_k(f)$ is defined as the transfer function seen by that
+lobe.
+
+Panels (e) and (f) are the D/A step itself, which the other four panels take for granted. In (e) the stems
+are the numbers $	ilde x_i[n]$ actually held in the digital front end and the curve through them is the
+voltage they become; the curve passes exactly through every dot and is determined everywhere between them by
+$g$, so the converter adds no information — it only chooses how to join points that were already fixed.
+Panel (f) says the same in frequency, and explains why $g$ never appears again after Eq. (4). Sampling makes
+the spectrum periodic: the panel-(b) shape repeats every $1/T_s$, and those extra copies (dashed) are pure
+artefacts of having sampled. The reconstruction filter is the flat window that keeps the central copy and
+deletes the images, and because $|G(f)|$ is constant across the occupied 100 MHz — the sample rate
+$1/T_s = N_f\Delta f = 122.88$ MHz leaves ample room — it multiplies every subcarrier by the same number.
+Anything the precoder wrote into $\mathbf{x}(f)$ therefore survives the converter untouched, which is the
+licence for the rest of Topic 25 to reason about $\mathbf{h}_k(f)$ and $W(f)$ and never mention $g$ again.
+
+The two sinc pictures in this section describe different objects, at opposite ends of the Fourier transform.
+The sincs of Figure 2a come from a window in *time*: one OFDM symbol lasts $T_u = 33.3\ \mu$s, so each
+subcarrier is a tone truncated to a rectangle of that length, and a rectangle in time has a sinc spectrum of
+width $1/T_u = 30$ kHz — which is why those sincs are drawn on a frequency axis with exactly the subcarrier
+spacing. The filter $|G(f)|$ of panel (f) is a window in *frequency*: it is rectangular in frequency, of width
+$1/T_s = 122.88$ MHz, and it is its impulse response $g(t)$ that is the sinc, in time, of width $T_s$. The two
+pairs are mirror images:
+
+$$ \underbrace{\text{rect in time } (T_u)}_{\text{one OFDM symbol}} \;\Longleftrightarrow\; \text{sinc in frequency } (1/T_u = 30\text{ kHz}), \qquad
+   \underbrace{\text{sinc in time } (T_s)}_{\text{the D/A pulse } g} \;\Longleftrightarrow\; \text{rect in frequency } (1/T_s = 122.88\text{ MHz}). $$
+
+The scales settle any remaining doubt: $1/T_s$ is $N_f = 4096$ times wider than $1/T_u$, so the whole of
+Figure 2a — indeed the whole of panel (b) — lives inside the flat top of $|G(f)|$. They are not two competing
+descriptions of one axis; one is the fine structure that sits deep inside the other's passband.
+
+![Four-panel textbook figure of spatial multiplexing. Panel a shows the array factor of an eight-element half-wavelength array steered simultaneously towards three users at different angles, each main lobe pointing at its own user, with a dashed arrow marking side-lobe leakage from beam 1 that lands on UE 3 and becomes one off-diagonal entry of H-effective. Panel b shows the K by K effective channel matrix H-effective equal to H Hermitian W, its shaded diagonal carrying the wanted signal and its off-diagonal entries the multiuser interference, with the per-user SINR expression and the sum-rate formula below it. Panel c shows two nearly parallel user channel vectors separated by a small angle, with the sum and difference patterns marked as the eigenvectors of A equal to H Hermitian H and eigenvalues one plus and one minus the magnitude of the correlation rho. Panel d plots the array-gain loss, ten log ten of one minus rho squared in decibels, against the correlation magnitude, marking minus 7 dB at rho equal to 0.9 and minus 17 dB at rho equal to 0.99.](figures/mumimo_spatial_geometry.svg)
+
+Figure 4 is the one to keep in mind for the rest of Topic 25. Panel (a) is the physical meaning of a column
+of $W$; panel (b) is the matrix this section keeps returning to, with the SINR and sum-rate built directly
+from it; and panels (c)–(d) are the failure mode that C.2 spends its whole length on — two users whose
+channels nearly coincide, the difference pattern that radiates almost nothing, and the array gain thrown away
+if you insist on nulling anyway.
+
+Stare at the middle term of the per-user form. The gNB **cannot** switch a beam off for one user. The only defence is to choose
 the beams so that $\mathbf{h}_j^{H}\mathbf{w}_k\approx 0$ for every $j\neq k$ — each beam must land in a
 **null** (blind spot) at every *other* user. Doing that requires knowing the users' channel **directions
 precisely and relative to one another**. A reconstruction with small element-wise error but a *smeared
@@ -3037,10 +3480,9 @@ table, the **effective channel**:
 
 $$ H_{\text{eff}} = H^{H}W, \qquad [H_{\text{eff}}]_{jk} = \mathbf{h}_j^{H}\mathbf{w}_k = \text{"how much of beam $k$ lands on user $j$"} $$
 
-(rule A.0: rows of $H^H$ are users, columns of $W$ are beams). **Notation:** this is `Heff` in the code
-(l.107) and $H_{\text{eff}}$ here. It is named with an $H$ because it *is* a channel — the true channel as
-seen through the precoder, i.e. the end-to-end transmit-symbol-to-received-symbol gain — and because $G$ is
-already taken for the number of co-scheduled groups.
+(rule A.0: rows of $H^H$ are users, columns of $W$ are beams). It carries an $H$ because it *is* a channel —
+the true channel seen through the precoder, i.e. the end-to-end transmit-symbol-to-received-symbol gain — and
+because $G$ already denotes the number of co-scheduled groups; in the code it is `Heff` (l.107).
 
 Restating §A.3's goal in one line: the
 **diagonal** (user hearing its own beam) should be large, the **off-diagonal** (leakage) should be zero — i.e.
@@ -3060,11 +3502,39 @@ the same direction ($\mathbf{h}_1\approx\mathbf{h}_2$), two columns of $H$ are n
 nearly **singular**, and its inverse **explodes**. The fix is to add a small positive amount to the diagonal
 before inverting:
 
-$$ \boxed{\;W = \hat{H}\Bigl(\hat{H}^{H}\hat{H} + \tfrac{K}{\text{snr}}I\Bigr)^{-1}\;} \qquad \lambda \triangleq \tfrac{K}{\text{snr}} $$
+$$ \boxed{\;W = \hat{H}\Bigl(\hat{H}^{H}\hat{H} + \tfrac{K}{\text{snr}}I\Bigr)^{-1}\;} \qquad \mu \triangleq \tfrac{K}{\text{snr}} $$
 
 matching `HhH = Hhat.conj().transpose(-1,-2) @ Hhat` (l.103) and `W = Hhat @ inv(HhH + reg*eyeK)` (l.104),
-with `reg = K/snr_lin + eps` (l.101; `eps=1e-6` is only numerical hygiene so $\lambda$ is never exactly 0).
-The four questions this raises are answered in C.2.1–C.2.4.
+with `reg = K/snr_lin + eps` (l.101; `eps=1e-6` is only numerical hygiene so $\mu$ is never exactly 0). The
+RZF literature usually writes this regularizer as $\lambda$; here it is $\mu$, because the argument below
+turns on how it interacts with the **eigenvalues** $\lambda_1,\dots,\lambda_K$ of $A$, and the two must stay
+visually distinct. The four questions this raises are answered in C.2.1–C.2.4.
+
+**Perspective before the machinery.** C.2.0–C.2.1 are a long stretch of linear algebra, so it is worth
+saying up front what all of it buys, because it is *one term in one line of code*: the `reg` inside
+`inv(HhH + reg*eyeK)` (l.104). The logic runs:
+
+1. The precoder needs a matrix inverse (C.1). Sometimes that inverse does not exist, and near those cases it
+   is enormous.
+2. "Sometimes enormous" is too vague to act on. We need a single number measuring *how close to broken* a
+   given channel matrix is — and that number is the smallest **eigenvalue** of $A = \hat H^{H}\hat H$.
+   Everything below (Hermitian, PSD, spectral theorem, $A^{-1} = U\Lambda^{-1}U^{H}$) is the machinery that
+   makes "the inverse blows up like $1/\lambda_K$" a precise statement rather than a slogan.
+3. With that in hand, the fix and its guarantee are one line each: adding $\mu I$ moves every $\lambda_i$ to
+   $\lambda_i + \mu$, so the worst case drops from $1/\lambda_K$ (unbounded, dictated by the channel) to
+   $1/\mu$ (bounded, dictated by us). **`reg` is a floor under the smallest eigenvalue** — that is the entire
+   practical content.
+
+The reason this matters beyond numerical hygiene, and the reason it earns this much space in a thesis about
+*losses*: $A$ is the table of pairwise similarities between users' channels (§C.1), so **its eigenvalues are
+the inter-user geometry**, and a small eigenvalue means the users are nearly indistinguishable from the
+array's point of view. That is the precise form of the thesis's recurring claim that NMSE is a poor proxy for
+sum-rate. NMSE measures the *size* of the reconstruction error; the precoder cares about whether that error
+landed on a small eigenvalue. A reconstruction can be excellent in NMSE and still corrupt exactly the
+direction the inverse is most sensitive to — which is why §4c has to score reconstructions *through* a
+precoder instead of by distance. Three facts carry the rest of the section: eigenvalues of $A$ measure how
+distinguishable the users are; inverting takes reciprocals, so the small ones dominate; $\mu$ puts a floor
+under them.
 
 **C.2.0 — Why $A \triangleq \hat H^{H}\hat H$ is Hermitian and positive semi-definite, and why you should
 care.** Both properties are *free* — they hold for any matrix of the form $M^{H}M$ — and together they are
@@ -3081,30 +3551,182 @@ product conjugates it. **Meaning:** $A$ is a table of pairwise user-channel simi
 "how similar is user $j$ to user $k$" is inherently the same question as "how similar is $k$ to $j$". The
 symmetry of the physics *is* the Hermitian property.
 
-*Positive semi-definite (PSD)* means $\mathbf{x}^{H}A\mathbf{x} \ge 0$ for every vector $\mathbf{x}$. Again
-one line:
+*Positive semi-definite (PSD)* means $\mathbf{a}^{H}A\mathbf{a} \ge 0$ for every vector
+$\mathbf{a} \in \mathbb{C}^{K}$. Again one line:
 
-$$ \mathbf{x}^{H}A\mathbf{x} = \mathbf{x}^{H}\hat H^{H}\hat H\mathbf{x} = \bigl(\hat H\mathbf{x}\bigr)^{H}\bigl(\hat H\mathbf{x}\bigr) = \bigl\lVert \hat H\mathbf{x}\bigr\rVert^{2} \;\ge\; 0 . $$
+$$ \mathbf{a}^{H}A\mathbf{a} = \mathbf{a}^{H}\hat H^{H}\hat H\mathbf{a} = \bigl(\hat H\mathbf{a}\bigr)^{H}\bigl(\hat H\mathbf{a}\bigr) = \bigl\lVert \hat H\mathbf{a}\bigr\rVert^{2} \;\ge\; 0 . $$
 
-**Meaning:** $\mathbf{x}$ is a set of per-user weights, $\hat H\mathbf{x}$ is the resulting transmitted
-antenna vector, and $\mathbf{x}^{H}A\mathbf{x}$ is its **energy** — which obviously cannot be negative. The
-"semi" (allowing $=0$) matters: the quadratic form hits exactly zero when $\hat H\mathbf{x} = \mathbf{0}$,
+*Why $\mathbf{a}$ has exactly $K$ complex entries.* Two reasons, one formal and one physical. Formally, the
+dimension is forced by the shapes: $\hat H$ is $N_t \times K$ (one column per user, §A.3), so in
+$\hat H\mathbf{a}$ the vector $\mathbf{a}$ must have as many entries as $\hat H$ has columns — $K$ — and the
+product then lives in $\mathbb{C}^{N_t}$, one entry per antenna. Equivalently $A$ is $K\times K$, so
+$\mathbf{a}^{H}A\mathbf{a}$ only parses for $\mathbf{a}\in\mathbb{C}^{K}$. Physically, $\mathbf{a}$ is
+**one complex weight per user** — how hard, and with what phase, you drive each user's beam — so
+
+$$ \hat H\mathbf{a} \;=\; \sum_{k=1}^{K} a_k\,\hat{\mathbf{h}}_k $$
+
+is a weighted mix of the $K$ user channels. **There are no data symbols anywhere in this expression, and
+that is deliberate** — the quadratic form is a *probe*, not the transmit chain. We are asking a
+what-if question about the matrix ("if the array were driven with pattern $\mathbf{a}$, how much energy would
+come out?") in order to learn something about $A$; we are not describing what the base station actually sends
+in a given symbol period. The real transmission is $\mathbf{x} = W\mathbf{s}$ of §A.3, where the
+symbol vector $\mathbf{s}$ carries the users' data.
+
+The two do connect, though, and the connection is worth seeing because it makes $A$'s eigenvalues physical
+rather than abstract. Substitute the RZF precoder into the real transmit equation and regroup the product:
+
+$$ \mathbf{x} \;=\; W\mathbf{s} \;=\; \underbrace{\hat H\bigl(A + \mu I\bigr)^{-1}}_{W}\mathbf{s} \;=\; \hat H\underbrace{\Bigl[\bigl(A+\mu I\bigr)^{-1}\mathbf{s}\Bigr]}_{\displaystyle \mathbf{a}} . $$
+
+So the physically transmitted vector **is** of the form $\hat H\mathbf{a}$ after all, with the per-user
+weights $\mathbf{a} = (A+\mu I)^{-1}\mathbf{s}$: the data symbols first pass through the inverse, which
+converts "what each user should *receive*" into "how each user's beam should be *driven*", and only then get
+mixed into antenna space by $\hat H$. This is exactly where the eigenvalue story becomes concrete — if
+$\mathbf{s}$ happens to point along a near-null eigenvector $\mathbf{u}_K$, the inverse multiplies it by
+$1/(\lambda_K + \mu)$, and the drive levels $\mathbf{a}$ become huge. Letting $\mathbf{a}$ range over *all*
+of $\mathbb{C}^{K}$ in the PSD definition is what lets us bound that behaviour once and for all, for every
+possible data symbol, instead of one $\mathbf{s}$ at a time.
+
+The weights are complex because the entries of $\hat H$ are complex: a
+channel coefficient carries an amplitude *and* a phase, and phase is what decides whether two users'
+contributions add up or cancel. Restricting $\mathbf{a}$ to real numbers would exclude exactly the
+anti-phase combinations that produce the near-cancellations this whole section is about. Note the two
+different spaces in play, which is the usual source of confusion: $\mathbf{a}$ lives in **user space**
+($\mathbb{C}^{K}$, one entry per co-scheduled user), while $\hat H\mathbf{a}$ lives in **antenna space**
+($\mathbb{C}^{N_t} = \mathbb{C}^{64}$, one entry per array element). $A$ maps user space to user space, which
+is why all its eigenvectors — including the $\mathbf{u}_i$ later — are recipes over *users*, not over
+antennas.
+
+**Meaning:** $\mathbf{a}$ is a set of per-user weights, $\hat H\mathbf{a}$ is the resulting transmitted
+antenna vector, and $\mathbf{a}^{H}A\mathbf{a}$ is its **energy** — which obviously cannot be negative. The
+"semi" (allowing $=0$) matters: the quadratic form hits exactly zero when $\hat H\mathbf{a} = \mathbf{0}$,
 i.e. when some combination of users' channels cancels out completely — which is precisely the degenerate,
 linearly-dependent case that makes $A$ singular. **So "PSD but not strictly positive definite" is the
 mathematical name for the failure mode of C.2.1.**
 
 Three consequences we rely on:
-1. **A full eigendecomposition exists**, $A = U\Lambda U^{H}$ with $U$ unitary (the *spectral theorem* for
-   Hermitian matrices). Not every matrix can be diagonalized; Hermitian ones always can, with mutually
-   orthogonal eigenvectors. This is what makes the "inverting a matrix inverts its eigenvalues" argument
-   valid at all.
-2. **The eigenvalues are real** (Hermitian) **and non-negative** (PSD): $\lambda_i \ge 0$. So they can be
-   ordered $\lambda_1 \ge \dots \ge \lambda_K \ge 0$, talking about "the smallest one going to zero" is
-   meaningful, and $\lambda_i$ has units of energy — it is the transmit energy produced by the $i$-th
-   orthogonal combination of users. Small $\lambda_i$ = a direction in which the users nearly cancel.
-3. **$A + \lambda I$ is strictly positive definite for any $\lambda>0$**, since its eigenvalues are
-   $\lambda_i + \lambda \ge \lambda > 0$. A strictly positive-definite matrix is always invertible, so the
-   regularized inverse in l.104 **can never fail** — that is the formal guarantee behind "the cliff is gone".
+
+**1. A full eigendecomposition exists**, $A = U\Lambda U^{H}$ with $U$ unitary and
+$\Lambda = \operatorname{diag}(\lambda_1,\dots,\lambda_K)$. Not every matrix can be diagonalized; Hermitian
+ones always can, with mutually orthogonal eigenvectors. This is what makes the "inverting a matrix inverts
+its eigenvalues" argument valid at all.
+
+Realness and non-negativity are usually quoted together, but they come from different places and it pays to
+separate them:
+
+- **The spectral theorem (Hermitian case)** states: if $A^{H}=A$ then there exist a unitary $U$ ($U^{H}U=I$)
+  and a **real** diagonal $\Lambda$ with $A = U\Lambda U^{H}$. So *realness of the eigenvalues is indeed part
+  of the spectral theorem's statement*, together with the existence of an orthonormal eigenbasis. Realness
+  also has a short proof of its own. Start from the definition of an eigenpair, $A\mathbf{v} =
+  \lambda\mathbf{v}$ with $\mathbf{v} \ne \mathbf{0}$; we may take $\lVert\mathbf{v}\rVert = 1$ without loss
+  of generality, because if $\mathbf{v}$ is an eigenvector so is $\mathbf{v}/\lVert\mathbf{v}\rVert$ with the
+  *same* $\lambda$ (scaling both sides of $A\mathbf{v}=\lambda\mathbf{v}$ by a constant changes nothing).
+
+  The trick is to **turn the vector equation into a scalar equation** by multiplying both sides on the left
+  by the row vector $\mathbf{v}^{H}$:
+
+  $$ \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}\bigl(\lambda\mathbf{v}\bigr) \;=\; \lambda\,\bigl(\mathbf{v}^{H}\mathbf{v}\bigr) \;=\; \lambda\,\lVert\mathbf{v}\rVert^{2} \;=\; \lambda . $$
+
+  Three small facts are used, in order: $\lambda$ is a scalar so it slides out of the product; the inner
+  product of a vector with itself is its squared norm, $\mathbf{v}^{H}\mathbf{v} = \sum_i \lvert v_i\rvert^{2}
+  = \lVert\mathbf{v}\rVert^{2}$ (§A.0); and that squared norm is $1$ by the normalization. **So
+  $\mathbf{v}^{H}A\mathbf{v}$ is not an approximation of the eigenvalue — for a unit eigenvector it equals it
+  exactly**, and this identity is the workhorse used again in the PSD bullet and in consequence 2 below. (Had
+  we not normalized, the same computation would give the *Rayleigh quotient*
+  $\lambda = \mathbf{v}^{H}A\mathbf{v}/\mathbf{v}^{H}\mathbf{v}$; normalizing just clears the denominator.)
+
+  Realness now follows by conjugate-transposing that scalar. Since $\mathbf{v}^{H}A\mathbf{v}$ is a
+  $1\times1$ matrix, its conjugate transpose is just its complex conjugate, and $(XYZ)^{H} = Z^{H}Y^{H}X^{H}$
+  gives
+
+  $$ \lambda^{*} = \bigl(\mathbf{v}^{H}A\mathbf{v}\bigr)^{H} = \mathbf{v}^{H}A^{H}\mathbf{v} = \mathbf{v}^{H}A\mathbf{v} = \lambda, $$
+
+  the third equality being Hermitian symmetry $A^{H} = A$. A number equal to its own conjugate has zero
+  imaginary part, so $\lambda$ is real.
+- **Non-negativity is *not* part of the spectral theorem** — it is the extra content of PSD. It follows in
+  one line from the definition: with $A\mathbf{v}=\lambda\mathbf{v}$, $\lVert\mathbf{v}\rVert = 1$,
+
+  $$ 0 \;\le\; \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}(\lambda\mathbf{v}) \;=\; \lambda\lVert\mathbf{v}\rVert^{2} \;=\; \lambda . $$
+
+  (The first inequality is PSD applied to the particular vector $\mathbf{v}$.) So: **Hermitian ⇒ real
+  eigenvalues + orthonormal eigenbasis (spectral theorem); Hermitian *and* PSD ⇒ additionally
+  $\lambda_i \ge 0$.**
+
+**2. The eigenvalues are real and non-negative**, so they can be ordered
+$\lambda_1 \ge \dots \ge \lambda_K \ge 0$ and "the smallest one going to zero" is a meaningful statement.
+
+*Why $\lambda_i$ has units of energy, seen mathematically.* Recall the PSD line above: for **any**
+$\mathbf{a}$, the quadratic form is a transmitted energy,
+$\mathbf{a}^{H}A\mathbf{a} = \lVert\hat H\mathbf{a}\rVert^{2}$. Now evaluate it at the $i$-th unit
+eigenvector $\mathbf{u}_i$ ($A\mathbf{u}_i = \lambda_i\mathbf{u}_i$, $\lVert\mathbf{u}_i\rVert = 1$):
+
+$$ \bigl\lVert \hat H\mathbf{u}_i \bigr\rVert^{2} \;=\; \mathbf{u}_i^{H}A\mathbf{u}_i \;=\; \mathbf{u}_i^{H}\lambda_i\mathbf{u}_i \;=\; \lambda_i\lVert\mathbf{u}_i\rVert^{2} \;=\; \lambda_i . $$
+
+Read that right-to-left: **$\lambda_i$ literally *is* the squared norm — the energy — of the antenna vector
+$\hat H\mathbf{u}_i$ that the array would emit if you drove the $K$ users with the weight pattern
+$\mathbf{u}_i$.** That is the whole content of the claim, and it also fixes the units: $\mathbf{u}_i$ is
+dimensionless (unit norm), so $\lambda_i$ carries the units of $\lVert\hat H\mathbf{a}\rVert^2$, i.e. energy.
+
+Two more words on that sentence. "**Combination of users**": $\mathbf{a} \in \mathbb{C}^{K}$ assigns one
+complex weight per user, so $\hat H\mathbf{a} = \sum_k a_k\hat{\mathbf{h}}_k$ is a *linear combination of the
+users' channel vectors*; $\mathbf{u}_i$ is one particular such recipe. "**Orthogonal**": the spectral theorem
+gives $\mathbf{u}_i^{H}\mathbf{u}_j = 0$ for $i\ne j$, so the $K$ recipes are mutually orthogonal — they form
+a complete, non-redundant set of independent ways to excite the group. Together: the eigendecomposition
+splits the users into $K$ independent "virtual directions", and $\lambda_i$ says how much energy comes out of
+direction $i$ per unit of drive. **Small $\lambda_i$ = a recipe in which the users' channels nearly cancel**
+($\hat H\mathbf{u}_i \approx \mathbf{0}$): you push hard and almost nothing radiates. That is exactly the
+direction the ZF inverse then multiplies by $1/\lambda_i$, and hence the explosion of C.2.1.
+
+**3. $A + \mu I$ is strictly positive definite for any $\mu>0$**, so the regularized inverse in l.104
+**can never fail** — the formal guarantee behind "the cliff is gone". Two small proofs:
+
+*Why the eigenvalues of $A + \mu I$ are $\lambda_i + \mu$.* Adding a multiple of the identity leaves every
+eigenvector untouched and simply shifts every eigenvalue. Take any eigenpair of $A$ and apply the new matrix
+to the same vector, using $I\mathbf{u}_i = \mathbf{u}_i$:
+
+$$ (A + \mu I)\,\mathbf{u}_i \;=\; A\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; \lambda_i\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; (\lambda_i + \mu)\,\mathbf{u}_i . $$
+
+That is the *definition* of "$\mathbf{u}_i$ is an eigenvector of $A + \mu I$ with eigenvalue
+$\lambda_i + \mu$". Since the $K$ vectors $\mathbf{u}_i$ are linearly independent (orthonormal), these are
+*all* $K$ eigenvalues, not just some of them. Equivalently in matrix form:
+$A + \mu I = U\Lambda U^{H} + \mu UU^{H} = U(\Lambda + \mu I)U^{H}$, which is again a diagonalization, with
+diagonal entries $\lambda_i + \mu$. Because $\lambda_i \ge 0$ and $\mu > 0$, every one of them satisfies
+$\lambda_i + \mu \ge \mu > 0$ — **strictly** positive.
+
+*Why a strictly positive-definite matrix is always invertible.* A square matrix fails to be invertible
+exactly when some non-zero vector is sent to zero (a non-trivial null space, equivalently a zero
+eigenvalue). Suppose $B$ is positive definite, i.e. $\mathbf{a}^{H}B\mathbf{a} > 0$ for all
+$\mathbf{a}\ne\mathbf{0}$, and suppose $B\mathbf{a} = \mathbf{0}$ for some $\mathbf{a}\ne\mathbf{0}$. Then
+$\mathbf{a}^{H}B\mathbf{a} = \mathbf{a}^{H}\mathbf{0} = 0$, contradicting the strict inequality. So no such
+$\mathbf{a}$ exists, the null space is trivial, and $B$ is invertible.
+
+In eigenvalue language the same fact reads
+
+$$ \det\bigl(A+\mu I\bigr) \;=\; \prod_{i=1}^{K}\bigl(\lambda_i+\mu\bigr) \;\ge\; \mu^{K} \;>\; 0, $$
+
+and a non-zero determinant is invertibility. Each piece:
+
+- **The determinant is the product of the eigenvalues.** Take determinants of the diagonalization
+  $A + \mu I = U(\Lambda+\mu I)U^{H}$ and use $\det(XY) = \det X\,\det Y$ together with
+  $\det U^{H} = (\det U)^{*}$ and $\lvert\det U\rvert = 1$ for unitary $U$ (which follows from
+  $\det(U^{H}U) = \det I = 1$):
+
+  $$ \det(A+\mu I) = \det U\,\det(\Lambda+\mu I)\,\det U^{H} = \lvert\det U\rvert^{2}\det(\Lambda+\mu I) = \det(\Lambda+\mu I). $$
+
+  The rotations cancel, leaving a **diagonal** matrix whose determinant is simply the product of its diagonal
+  entries — and those entries are the $\lambda_i + \mu$ established just above. (More generally, for any
+  square matrix $\det = \prod_i\lambda_i$ counted with multiplicity; the diagonalization just makes it
+  visible.)
+- **The product is at least $\mu^{K}$.** Every factor obeys $\lambda_i + \mu \ge \mu$, because
+  $\lambda_i \ge 0$ by PSD. All factors are positive, so multiplying $K$ such inequalities preserves the
+  direction: $\prod_i(\lambda_i+\mu) \ge \prod_i \mu = \mu^{K}$. (Positivity matters — multiplying
+  inequalities together is only valid for non-negative quantities, and PSD is exactly what supplies it.)
+- **$\mu^{K} > 0$** since $\mu > 0$, so the determinant can never reach zero, whatever the channel does.
+
+Contrast with plain ZF, where $A$ is only PSD — $\lambda_K = 0$ is *allowed*, so one factor of the product
+vanishes, $\det A = 0$, and the inverse genuinely does not exist. Note this determinant argument only
+certifies that the inverse *exists*; it says nothing about how large it is. That is the separate job of the
+norm bound $\lVert(A+\mu I)^{-1}\rVert_2 \le 1/\mu$ in C.2.1 — existence and boundedness are two different
+guarantees, and RZF needs both.
 
 **C.2.1 — What "explodes" means, and why, in one line of eigenvalues.** $A = \hat H^{H}\hat H$ is
 Hermitian and positive semi-definite (C.2.0), so it has an eigendecomposition $A = U\Lambda U^{H}$ with real
@@ -3112,6 +3734,41 @@ eigenvalues $\lambda_1 \ge \dots \ge \lambda_K \ge 0$ and $U$ unitary. Inverting
 eigenvalues while leaving its eigenvectors alone:
 
 $$ A^{-1} = U\,\Lambda^{-1}U^{H}, \qquad \Lambda^{-1} = \operatorname{diag}\Bigl(\tfrac{1}{\lambda_1},\dots,\tfrac{1}{\lambda_K}\Bigr) . $$
+
+*Where that comes from.* Verifying it is easier than deriving it: an inverse is *defined* by "the matrix that
+multiplies back to $I$", so it is enough to multiply the two candidates together and watch everything cancel,
+using unitarity of $U$ ($U^{H}U = UU^{H} = I$) and associativity:
+
+$$ \bigl(U\Lambda U^{H}\bigr)\bigl(U\Lambda^{-1}U^{H}\bigr) = U\Lambda\underbrace{\bigl(U^{H}U\bigr)}_{=\,I}\Lambda^{-1}U^{H} = U\underbrace{\Lambda\Lambda^{-1}}_{=\,I}U^{H} = UU^{H} = I . $$
+
+Since it works from both sides, $U\Lambda^{-1}U^{H}$ *is* $A^{-1}$. And inverting the diagonal $\Lambda$ is
+trivial — a diagonal matrix just scales each coordinate independently by $\lambda_i$, so undoing it means
+dividing each coordinate by $\lambda_i$, i.e. $\Lambda^{-1} = \operatorname{diag}(1/\lambda_i)$. This is the
+only step where anything can go wrong, and it is exactly where the failure lives: if some $\lambda_i = 0$
+that entry has no reciprocal and $A^{-1}$ does not exist.
+
+*What it means.* A matrix only really shows its meaning when it acts on something, so apply $A^{-1}$ to an
+arbitrary vector $\mathbf{a}$ and keep the three factors separate instead of multiplying them out:
+
+$$ A^{-1}\mathbf{a} \;=\; U\,\Lambda^{-1}\,U^{H}\mathbf{a} \;=\; U\Bigl(\Lambda^{-1}\bigl(U^{H}\mathbf{a}\bigr)\Bigr) . $$
+
+Matrix–vector products are evaluated **right to left** — the factor nearest $\mathbf{a}$ acts first — so this
+one chain of three factors is three successive operations on $\mathbf{a}$:
+
+1. $U^{H}\mathbf{a}$ — **rotate into the eigenbasis**: express $\mathbf{a}$ in the coordinate system of the
+   orthonormal eigenvectors $\mathbf{u}_1,\dots,\mathbf{u}_K$, the $K$ independent "virtual user
+   combinations" of C.2.0. Entry $i$ of the result is $\mathbf{u}_i^{H}\mathbf{a}$, how much of $\mathbf{a}$
+   points along $\mathbf{u}_i$.
+2. $\Lambda^{-1}$ — **rescale each of those coordinates independently**, coordinate $i$ by $1/\lambda_i$. In
+   this basis the matrix is not a matrix at all, just $K$ separate divisions.
+3. $U$ — **rotate back** to the original antenna/user coordinates.
+
+So $A$ stretches direction $i$ by $\lambda_i$ and $A^{-1}$ must undo that by shrinking it by the same factor,
+which means multiplying by $1/\lambda_i$. The eigenvectors are unchanged by inversion (a rotation and its
+undo appear on both sides); **only the eigenvalues are transformed, and they are transformed by reciprocal**.
+That single fact is what turns a small $\lambda_K$ into a huge $1/\lambda_K$, and it is also what makes the
+regularizer's effect so easy to read off later: adding $\mu I$ changes step 2 from $1/\lambda_i$ to
+$1/(\lambda_i + \mu)$ and touches nothing else.
 
 "Nearly singular" means the smallest eigenvalue $\lambda_K \to 0$. Then $1/\lambda_K \to \infty$, so
 $\lVert A^{-1}\rVert \to \infty$ and therefore $\lVert W\rVert_F \to \infty$: **"explodes" = the precoder
@@ -3125,6 +3782,39 @@ $\rho = \mathbf{h}_1^{H}\mathbf{h}_2$. Then
 $$ A = \begin{pmatrix} 1 & \rho \\ \rho^{*} & 1\end{pmatrix}, \qquad
 \lambda_{1,2} = 1 \pm \lvert\rho\rvert, \qquad
 A^{-1} = \frac{1}{1-\lvert\rho\rvert^{2}}\begin{pmatrix}1 & -\rho \\ -\rho^{*} & 1\end{pmatrix} . $$
+
+*The matrix.* Just write out the four entries of $A = H^{H}H$ using $[A]_{jk} = \mathbf{h}_j^{H}\mathbf{h}_k$
+(§C.1). The diagonal is $\mathbf{h}_1^{H}\mathbf{h}_1 = \lVert\mathbf{h}_1\rVert^{2} = 1$ and likewise for
+user 2 (that is the unit-norm assumption). The off-diagonal is the correlation itself,
+$[A]_{12} = \mathbf{h}_1^{H}\mathbf{h}_2 = \rho$, and $[A]_{21} = \mathbf{h}_2^{H}\mathbf{h}_1 = \rho^{*}$ —
+the conjugate, which is the Hermitian symmetry of C.2.0 made concrete. Note $\lvert\rho\rvert \le 1$ by
+Cauchy–Schwarz, with $\lvert\rho\rvert = 1$ exactly when the two channels are the same direction.
+
+*The eigenvalues.* For any $2\times2$ matrix the two eigenvalues satisfy
+$\lambda_1 + \lambda_2 = \operatorname{tr}A$ and $\lambda_1\lambda_2 = \det A$. Here
+$\operatorname{tr}A = 1 + 1 = 2$ and $\det A = 1\cdot1 - \rho\rho^{*} = 1 - \lvert\rho\rvert^{2}$ (using
+$\rho\rho^{*} = \lvert\rho\rvert^{2}$). Two numbers summing to $2$ and multiplying to
+$1 - \lvert\rho\rvert^{2}$ are $1 \pm \lvert\rho\rvert$, since
+$(1+\lvert\rho\rvert)(1-\lvert\rho\rvert) = 1 - \lvert\rho\rvert^{2}$. Sanity-check against C.2.0: both are
+real and non-negative, as they must be. Their meaning is physical — writing $\rho = \lvert\rho\rvert
+e^{\,\mathrm{j}\phi}$, the two eigenvectors are the **sum and difference** patterns
+$\propto (1, \pm e^{-\mathrm{j}\phi})^{\!\top}$, i.e. driving the two users in phase or in anti-phase. In
+phase the channels reinforce and radiate energy $1+\lvert\rho\rvert$; in anti-phase they cancel and radiate
+only $1-\lvert\rho\rvert$, which $\to 0$ as the users align. That near-null difference pattern *is* the
+$\lambda_K \to 0$ direction of the general argument.
+
+*The inverse.* Use the standard $2\times2$ formula, "swap the diagonal, negate the off-diagonal, divide by
+the determinant":
+
+$$ \begin{pmatrix} a & b \\ c & d\end{pmatrix}^{-1} = \frac{1}{ad-bc}\begin{pmatrix} d & -b \\ -c & a\end{pmatrix}
+\quad\Longrightarrow\quad
+A^{-1} = \frac{1}{1-\lvert\rho\rvert^{2}}\begin{pmatrix}1 & -\rho \\ -\rho^{*} & 1\end{pmatrix} . $$
+
+The prefactor is $1/\det A = 1/(\lambda_1\lambda_2)$, and every eigenvalue-based statement above is visible
+in it directly: the divergence as $\lvert\rho\rvert \to 1$ is the determinant going to zero, which is the
+small eigenvalue $1-\lvert\rho\rvert$ going to zero. Consistently with C.2.1, $A^{-1}$ has the same
+eigenvectors (sum/difference patterns) and the reciprocal eigenvalues $1/(1\pm\lvert\rho\rvert)$; the
+explosive one is $1/(1-\lvert\rho\rvert)$.
 
 As the users align ($\lvert\rho\rvert\to1$) the factor $1/(1-\lvert\rho\rvert^{2})$ diverges. At
 $\lvert\rho\rvert = 0.99$ it is already $\approx 50$; at $0.999$, $\approx 500$.
@@ -3140,13 +3830,50 @@ array gain thrown away** to buy a perfect null nobody needed. The interference i
 are now noise-limited and the sum-rate collapses. That is the real meaning of "you burn your power budget on
 self-destruction".
 
-*What the regularizer does to this.* Adding $\lambda I$ shifts every eigenvalue up before inversion:
+*What the regularizer does to this.* Adding $\mu I$ shifts every eigenvalue up before inversion:
 
-$$ (A + \lambda I)^{-1} = U\operatorname{diag}\Bigl(\tfrac{1}{\lambda_1+\lambda},\dots,\tfrac{1}{\lambda_K+\lambda}\Bigr)U^{H}
-\quad\Longrightarrow\quad \bigl\lVert (A+\lambda I)^{-1}\bigr\rVert_2 \;\le\; \frac{1}{\lambda} . $$
+$$ (A + \mu I)^{-1} = U\operatorname{diag}\Bigl(\tfrac{1}{\lambda_1+\mu},\dots,\tfrac{1}{\lambda_K+\mu}\Bigr)U^{H}
+\quad\Longrightarrow\quad \bigl\lVert (A+\mu I)^{-1}\bigr\rVert_2 \;=\; \frac{1}{\lambda_K+\mu} \;\le\; \frac{1}{\mu} . $$
 
-The inverse is now **bounded by $1/\lambda$ no matter how aligned the users are** — the cliff is gone. Large
-eigenvalues are almost unaffected ($\lambda_1 + \lambda \approx \lambda_1$ when $\lambda_1 \gg \lambda$), so
+Both halves are recycled from what is already established. The **left equality** is just consequence 3 of
+C.2.0 fed into the inversion rule of C.2.1: $A + \mu I = U(\Lambda + \mu I)U^{H}$ is an eigendecomposition
+with the *same* eigenvectors $U$ and eigenvalues $\lambda_i + \mu$, and inverting such a decomposition means
+taking reciprocals of those eigenvalues — hence $1/(\lambda_i+\mu)$ in the middle factor, and nothing else in
+the expression changes. Compared to the unregularized $1/\lambda_i$ of C.2.1, every division has had its
+denominator pushed up by $\mu$; that is the whole intervention.
+
+The **right-hand side** reads off how large the result can get. The spectral norm is *defined* as the worst
+stretching factor over all unit vectors, $\lVert B\rVert_2 \triangleq \max_{\lVert\mathbf{x}\rVert = 1}
+\lVert B\mathbf{x}\rVert$, and for a Hermitian $B$ it equals $\max_i \lvert\lambda_i\rvert$. The proof is the
+three-stage picture of C.2.1 read quantitatively. Expand any unit $\mathbf{x}$ in the orthonormal eigenbasis,
+$\mathbf{x} = \sum_i c_i\mathbf{u}_i$ with $c_i = \mathbf{u}_i^{H}\mathbf{x}$; orthonormality (Parseval)
+gives $\sum_i \lvert c_i\rvert^{2} = \lVert\mathbf{x}\rVert^{2} = 1$. Applying $B$ scales each coordinate by
+its own eigenvalue, $B\mathbf{x} = \sum_i \lambda_i c_i\mathbf{u}_i$, and measuring the result — again by
+orthonormality, so there are no cross terms — gives
+
+$$ \lVert B\mathbf{x}\rVert^{2} = \sum_i \lvert\lambda_i\rvert^{2}\lvert c_i\rvert^{2} \;\le\; \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}\underbrace{\sum_i \lvert c_i\rvert^{2}}_{=\,1} = \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}. $$
+
+So no unit vector can be stretched by more than $\max_i\lvert\lambda_i\rvert$ — the norm is at most that. It
+is also at least that, because the bound is *attained*: choose $\mathbf{x} = \mathbf{u}_{i^\star}$, the
+eigenvector of the largest eigenvalue, and then $\lVert B\mathbf{x}\rVert = \lvert\lambda_{i^\star}\rvert$
+exactly. Bounded above by it and reaching it ⇒ equal to it. Intuitively: a Hermitian matrix does nothing but
+scale $K$ orthogonal directions independently, so the most it can ever do to a vector is what it does to its
+most-stretched direction. (Hermitian-ness is what makes this clean — for a general matrix the eigenvectors
+need not be orthogonal and $\lVert B\rVert_2$ is the largest *singular* value instead, which can exceed the
+largest eigenvalue.)
+
+Here $B = (A+\mu I)^{-1}$, whose eigenvalues are the $1/(\lambda_i+\mu)$, and a reciprocal is
+largest where the denominator is smallest, i.e. at the smallest $\lambda_i$, namely $\lambda_K$. So the worst
+stretch is exactly $1/(\lambda_K+\mu)$. Now use $\lambda_K \ge 0$ (PSD, C.2.0): the denominator is at least
+$\mu$, so the whole thing is at most $1/\mu$. The inequality is written with $\le$ rather than $=$ precisely
+because $\lambda_K$ is unknown and channel-dependent — $1/\mu$ is the **guarantee that holds for every
+possible channel**, including the worst one.
+
+That guarantee is the point. In C.2.1 the corresponding quantity was $1/\lambda_K$, with $\lambda_K$ free to
+approach $0$ and the bound therefore infinite. The regularizer replaces an unbounded quantity with one capped
+by a number **we choose**, so the inverse is now **bounded by $1/\mu$ no matter how aligned the users are** —
+the cliff is gone. Large
+eigenvalues are almost unaffected ($\lambda_1 + \mu \approx \lambda_1$ when $\lambda_1 \gg \mu$), so
 regularization only damps the near-null directions, which are exactly the ones that were costing all the
 power.
 
@@ -3155,9 +3882,9 @@ $P$ shared by all $K$ streams, the data symbols are unit-power and uncorrelated
 ($\mathbb{E}[\mathbf{s}\mathbf{s}^{H}] = I$), and each user's noise has power $\sigma^{2}$. The optimal
 regularizer (C.2.3) is
 
-$$ \lambda = \frac{K\sigma^{2}}{P} = \frac{\sigma^{2}}{P/K} = \frac{1}{\text{SNR per stream}} . $$
+$$ \mu = \frac{K\sigma^{2}}{P} = \frac{\sigma^{2}}{P/K} = \frac{1}{\text{SNR per stream}} . $$
 
-So $\lambda$ is **the reciprocal of the per-user SNR**, and the $K$ appears purely because the budget is
+So $\mu$ is **the reciprocal of the per-user SNR**, and the $K$ appears purely because the budget is
 *split $K$ ways*: with $K$ co-scheduled users each stream only gets $P/K$ of the power, so each stream's own
 SNR is $K$ times worse than the total-power SNR. Doubling the number of users halves each one's power and so
 doubles the regularization — you can afford *less* aggressive nulling. In this code the convention is
@@ -3174,40 +3901,54 @@ one actually proves:
 
   $$ W_{\text{MMSE}} \;\propto\; \Bigl(HH^{H} + \tfrac{K\sigma^{2}}{P}I\Bigr)^{-1}H \;=\; H\Bigl(H^{H}H + \tfrac{K\sigma^{2}}{P}I\Bigr)^{-1}, $$
 
-  the second equality by the **push-through identity** $ (AB+\lambda I)^{-1}A = A(BA+\lambda I)^{-1}$. That
+  the second equality by the **push-through identity** $ (AB+\mu I)^{-1}A = A(BA+\mu I)^{-1}$. That
   identity is also why the code can invert the cheap $K\times K$ matrix instead of the $64\times64$ one — the
   two forms are algebraically identical. (Joham, Utschick & Nossek, *Linear transmit processing in MIMO
   communications systems*, IEEE Trans. Sig. Proc. 2005.)
 - **SINR-optimal asymptotically.** Peel, Hochwald & Swindlehurst (*A vector-perturbation technique for
   near-capacity multiantenna multiuser communication — Part I*, IEEE Trans. Commun. 2005) derived
-  $\lambda = K\sigma^{2}/P$ as the value maximizing the **expected SINR**, exactly in the large-system limit
+  $\mu = K\sigma^{2}/P$ as the value maximizing the **expected SINR**, exactly in the large-system limit
   ($N_t, K \to \infty$ at fixed ratio) and very accurately for finite sizes. For a *finite* $K$ the truly
-  SINR-maximizing $\lambda$ can differ slightly and has no closed form, so the honest statement is:
-  **$\lambda = K/\text{snr}$ is exactly the MMSE solution and the standard, asymptotically SINR-optimal
+  SINR-maximizing $\mu$ can differ slightly and has no closed form, so the honest statement is:
+  **$\mu = K/\text{snr}$ is exactly the MMSE solution and the standard, asymptotically SINR-optimal
   choice — not a finite-$K$ optimality theorem.** Since this is a *training loss*, that is more than
   sufficient: it must be a fixed, sane, differentiable precoder, not the last 0.1% of SINR. Cross-ref
   [[code-vs-literature-audit]] (the RZF-vs-Peel-2005 verification).
 
-**C.2.4 — Why low SNR reduces the formula to $\hat H$, mathematically.** Low SNR means
-$\lambda = K/\text{snr} \to \infty$, so $\lambda$ dominates $A = \hat H^{H}\hat H$. Factor $\lambda$ out and
-expand in a **Neumann series** (the matrix version of $\frac{1}{1+x} = 1 - x + x^{2}-\dots$, convergent
-whenever $\lVert A\rVert_2/\lambda < 1$):
+The same result appears at textbook level in Proakis & Salehi, *Digital Communications* (5th ed.), §16.4-1,
+which models exactly this system as $\mathbf{y} = HA_T\mathbf{s} + \boldsymbol{\eta}$ and gives the MMSE
+precoder as Eq. (16.4-5),
 
-$$ (A + \lambda I)^{-1} = \frac{1}{\lambda}\Bigl(I + \tfrac{A}{\lambda}\Bigr)^{-1}
-= \frac{1}{\lambda}\Bigl(I - \tfrac{A}{\lambda} + \tfrac{A^{2}}{\lambda^{2}} - \dots\Bigr)
-\;\xrightarrow[\lambda\to\infty]{}\; \frac{1}{\lambda}I . $$
+$$ A_T = \alpha H^{H}\bigl(HH^{H} + \beta I\bigr)^{-1}, \qquad \beta = K/P, $$
+
+with $\alpha$ the power-normalizing scale factor — our $\mu$ is their $\beta$, our C.3 rescaling is their
+$\alpha$, and the push-through identity is what turns their $HH^{H}$ ($64\times64$) into the code's
+$\hat H^{H}\hat H$ ($K\times K$). Two useful details from that section: it attributes the ill-conditioning
+explicitly to "the large disparity between the smallest and largest eigenvalues of $(H^{H}H)^{-1}$" — the
+condition number of C.2.1 — and its Figure 16.4-3 shows the resulting sum capacity of plain ZF *saturating*
+with $K$ while the MMSE/regularized precoder keeps growing. Note their convention places users in the **rows**
+of $H$ ($K\times N_t$), the transpose of ours, which is why the Hermitians sit on the other factor.
+
+**C.2.4 — Why low SNR reduces the formula to $\hat H$, mathematically.** Low SNR means
+$\mu = K/\text{snr} \to \infty$, so $\mu$ dominates $A = \hat H^{H}\hat H$. Factor $\mu$ out and
+expand in a **Neumann series** (the matrix version of $\frac{1}{1+x} = 1 - x + x^{2}-\dots$, convergent
+whenever $\lVert A\rVert_2/\mu < 1$):
+
+$$ (A + \mu I)^{-1} = \frac{1}{\mu}\Bigl(I + \tfrac{A}{\mu}\Bigr)^{-1}
+= \frac{1}{\mu}\Bigl(I - \tfrac{A}{\mu} + \tfrac{A^{2}}{\mu^{2}} - \dots\Bigr)
+\;\xrightarrow[\mu\to\infty]{}\; \frac{1}{\mu}I . $$
 
 Therefore
 
-$$ W = \hat H (A+\lambda I)^{-1} \;\longrightarrow\; \tfrac{1}{\lambda}\hat H \;\propto\; \hat H, $$
+$$ W = \hat H (A+\mu I)^{-1} \;\longrightarrow\; \tfrac{1}{\mu}\hat H \;\propto\; \hat H, $$
 
-and the scalar $1/\lambda$ is then **completely erased by the power normalization** of C.3 (which divides by
+and the scalar $1/\mu$ is then **completely erased by the power normalization** of C.3 (which divides by
 $\lVert W\rVert_F$), leaving $W \propto \hat H$ exactly. Column $k$ of that is $\mathbf{w}_k \propto
 \hat{\mathbf{h}}_k$ — precisely the matched filter of §A.2, "aim each beam straight at its own user and
 ignore the others". The interpretation is physically right: when noise swamps everything, spending power to
-null a neighbour is wasted; just maximize your own received power. At the other extreme $\lambda \to 0$ the
+null a neighbour is wasted; just maximize your own received power. At the other extreme $\mu \to 0$ the
 expression returns to $W_{\text{ZF}} = \hat H(\hat H^{H}\hat H)^{-1}$ of C.1. **RZF is a one-parameter family
-that interpolates between the two classical precoders, with $\lambda$ set by the noise level.**
+that interpolates between the two classical precoders, with $\mu$ set by the noise level.**
 
 **C.3 — Power normalization, l.105–106.** `pw = (W.abs()**2).sum(dim=(1,2), keepdim=True) + 1e-12`, then
 `W = W * torch.sqrt(snr_lin / pw)`:

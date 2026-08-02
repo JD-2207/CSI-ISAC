@@ -1,0 +1,276 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 860" width="1320" height="860" role="img" aria-labelledby="ttl desc" font-family="Georgia, 'Times New Roman', Times, serif">
+  <title id="ttl">Block diagram of the downlink of a 5G FDD massive MU-MIMO OFDM system, with the signal at every interface</title>
+  <desc id="desc">Textbook-style block diagram in which every arrow carries the name of the signal at that point, and the nine equations defining those signals are listed underneath. K user symbol streams s_k(f) enter a linear precoder W(f) whose output on antenna i is x_i(f). Each of the 64 antenna branches then passes through an N_f-point IDFT giving x_i[n], cyclic-prefix insertion and parallel-to-serial conversion giving x-tilde_i[n], a digital-to-analogue converter giving the continuous complex baseband waveform x-tilde_i(t), and an RF up-converter giving the real passband waveform p_i(t) radiated by the 8 by 8 uniform planar array at 3.5 GHz; dashed vertical lines separate the digital, analog baseband and passband domains. Rays cross the multipath channel h_k(f) to K single-antenna receivers, each of which receives r_k(t), samples it, removes the cyclic prefix and applies the DFT to obtain the per-subcarrier scalar y_k(f), then equalizes and detects to obtain s-hat_k. A dashed feedback path runs right to left along the bottom: the user estimates h-hat_k(f) from CSI-RS pilots, a neural encoder compresses it to a B-bit codeword, the codeword is reported on the uplink carrier, a neural decoder at the base station reconstructs H-hat, and regularized zero forcing produces W(f), which is fed back into the precoder.</desc>
+  <style>
+    :root{ --ink:#111820; --panel:#ffffff; --soft:#4d5a66; --tint:#eef2f6; }
+    @media (prefers-color-scheme: dark){ :root{ --ink:#e8eef5; --panel:#0e151c; --soft:#9fb0c0; --tint:#1b2630; } }
+    :root[data-theme="dark"]{ --ink:#e8eef5; --panel:#0e151c; --soft:#9fb0c0; --tint:#1b2630; }
+    :root[data-theme="light"]{ --ink:#111820; --panel:#ffffff; --soft:#4d5a66; --tint:#eef2f6; }
+    text{ fill:var(--ink); font-size:13px }
+    .bx{ fill:none; stroke:var(--ink); stroke-width:1.1 }
+    .bxf{ fill:var(--tint); stroke:var(--ink); stroke-width:1.1 }
+    .ln{ fill:none; stroke:var(--ink); stroke-width:1.1 }
+    .dash{ fill:none; stroke:var(--ink); stroke-width:1.1; stroke-dasharray:6 4 }
+    .ray{ fill:none; stroke:var(--soft); stroke-width:.7 }
+    .lb{ font-size:12px }
+    .sg{ font-size:11.5px }
+    .sm{ font-size:11.5px; fill:var(--soft) }
+    .it{ font-style:italic }
+    .eq{ font-size:14px }
+    .cap{ font-size:12.5px }
+    .dots{ font-size:15px }
+    .sub{ font-size:9px }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8.5" refY="5" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="var(--ink)"/>
+    </marker>
+    <g id="ant">
+      <path d="M0,0 V-26 M0,-26 L-9,-40 M0,-26 L9,-40" fill="none" stroke="var(--ink)" stroke-width="1.1"/>
+    </g>
+  </defs>
+
+  <rect width="1320" height="860" fill="var(--panel)"/>
+
+  <!-- =============== TRANSMITTER INPUTS =============== -->
+  <text class="lb" x="26" y="86"><tspan class="it">s</tspan><tspan class="sub" dy="3">1</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="lb" x="26" y="126"><tspan class="it">s</tspan><tspan class="sub" dy="3">2</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="dots" x="32" y="166">⋮</text>
+  <text class="lb" x="26" y="206"><tspan class="it">s</tspan><tspan class="sub" dy="3">K</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="sm" x="20" y="242">QAM symbols,</text>
+  <text class="sm" x="20" y="256">one per user</text>
+
+  <path class="ln" marker-end="url(#a)" d="M74 82 H118"/>
+  <path class="ln" marker-end="url(#a)" d="M74 122 H118"/>
+  <path class="ln" marker-end="url(#a)" d="M74 202 H118"/>
+
+  <rect class="bx" x="120" y="60" width="100" height="164"/>
+  <text class="lb" x="170" y="130" text-anchor="middle">Linear</text>
+  <text class="lb" x="170" y="148" text-anchor="middle">precoder</text>
+  <text class="eq" x="170" y="172" text-anchor="middle"><tspan class="it">W</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+
+  <path class="ln" marker-end="url(#a)" d="M220 82 H282"/>
+  <path class="ln" marker-end="url(#a)" d="M220 122 H282"/>
+  <path class="ln" marker-end="url(#a)" d="M220 202 H282"/>
+  <text class="dots" x="248" y="166">⋮</text>
+  <text class="sg" x="251" y="74" text-anchor="middle"><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="sm" x="251" y="250" text-anchor="middle">(1)</text>
+
+  <!-- =============== OFDM MODULATOR =============== -->
+  <rect class="bx" x="284" y="62" width="86" height="40"/>
+  <text class="lb" x="327" y="80" text-anchor="middle"><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">-point</tspan></text>
+  <text class="lb" x="327" y="96" text-anchor="middle">IDFT</text>
+  <rect class="bx" x="284" y="102" width="86" height="40"/>
+  <text class="lb" x="327" y="120" text-anchor="middle"><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">-point</tspan></text>
+  <text class="lb" x="327" y="136" text-anchor="middle">IDFT</text>
+  <text class="dots" x="321" y="170">⋮</text>
+  <rect class="bx" x="284" y="182" width="86" height="40"/>
+  <text class="lb" x="327" y="200" text-anchor="middle"><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">-point</tspan></text>
+  <text class="lb" x="327" y="216" text-anchor="middle">IDFT</text>
+
+  <path class="ln" marker-end="url(#a)" d="M370 82 H398"/>
+  <path class="ln" marker-end="url(#a)" d="M370 122 H398"/>
+  <path class="ln" marker-end="url(#a)" d="M370 202 H398"/>
+  <text class="sg" x="384" y="74" text-anchor="middle"><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>]</tspan></text>
+  <text class="sm" x="384" y="250" text-anchor="middle">(2)</text>
+
+  <rect class="bx" x="400" y="62" width="86" height="40"/>
+  <text class="lb" x="443" y="80" text-anchor="middle">add CP,</text>
+  <text class="lb" x="443" y="96" text-anchor="middle">P/S</text>
+  <rect class="bx" x="400" y="102" width="86" height="40"/>
+  <text class="lb" x="443" y="120" text-anchor="middle">add CP,</text>
+  <text class="lb" x="443" y="136" text-anchor="middle">P/S</text>
+  <text class="dots" x="437" y="170">⋮</text>
+  <rect class="bx" x="400" y="182" width="86" height="40"/>
+  <text class="lb" x="443" y="200" text-anchor="middle">add CP,</text>
+  <text class="lb" x="443" y="216" text-anchor="middle">P/S</text>
+
+  <path class="ln" marker-end="url(#a)" d="M486 82 H514"/>
+  <path class="ln" marker-end="url(#a)" d="M486 122 H514"/>
+  <path class="ln" marker-end="url(#a)" d="M486 202 H514"/>
+  <text class="sg" x="500" y="74" text-anchor="middle"><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>]</tspan></text>
+  <text class="sm" x="500" y="250" text-anchor="middle">(3)</text>
+
+  <rect class="bx" x="516" y="62" width="58" height="40"/>
+  <text class="lb" x="545" y="80" text-anchor="middle">D/A</text>
+  <text class="sm" x="545" y="96" text-anchor="middle">1/<tspan class="it">T</tspan><tspan class="sub" dy="3">s</tspan></text>
+  <rect class="bx" x="516" y="102" width="58" height="40"/>
+  <text class="lb" x="545" y="120" text-anchor="middle">D/A</text>
+  <text class="sm" x="545" y="136" text-anchor="middle">1/<tspan class="it">T</tspan><tspan class="sub" dy="3">s</tspan></text>
+  <text class="dots" x="539" y="170">⋮</text>
+  <rect class="bx" x="516" y="182" width="58" height="40"/>
+  <text class="lb" x="545" y="200" text-anchor="middle">D/A</text>
+  <text class="sm" x="545" y="216" text-anchor="middle">1/<tspan class="it">T</tspan><tspan class="sub" dy="3">s</tspan></text>
+
+  <path class="ln" marker-end="url(#a)" d="M574 82 H602"/>
+  <path class="ln" marker-end="url(#a)" d="M574 122 H602"/>
+  <path class="ln" marker-end="url(#a)" d="M574 202 H602"/>
+  <text class="sg" x="588" y="74" text-anchor="middle"><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>)</tspan></text>
+  <text class="sm" x="588" y="250" text-anchor="middle">(4)</text>
+
+  <rect class="bx" x="604" y="62" width="72" height="40"/>
+  <text class="lb" x="640" y="80" text-anchor="middle">RF up-</text>
+  <text class="lb" x="640" y="96" text-anchor="middle">conv.</text>
+  <rect class="bx" x="604" y="102" width="72" height="40"/>
+  <text class="lb" x="640" y="120" text-anchor="middle">RF up-</text>
+  <text class="lb" x="640" y="136" text-anchor="middle">conv.</text>
+  <text class="dots" x="634" y="170">⋮</text>
+  <rect class="bx" x="604" y="182" width="72" height="40"/>
+  <text class="lb" x="640" y="200" text-anchor="middle">RF up-</text>
+  <text class="lb" x="640" y="216" text-anchor="middle">conv.</text>
+
+  <path class="ln" d="M676 82 H706"/>
+  <path class="ln" d="M676 122 H706"/>
+  <path class="ln" d="M676 202 H706"/>
+  <use href="#ant" x="706" y="82"/>
+  <use href="#ant" x="706" y="122"/>
+  <use href="#ant" x="706" y="202"/>
+  <text class="dots" x="700" y="170">⋮</text>
+  <text class="sg" x="691" y="74" text-anchor="middle"><tspan class="it">p</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>)</tspan></text>
+  <text class="sm" x="691" y="250" text-anchor="middle">(5)</text>
+
+  <path class="ray" stroke-dasharray="4 4" d="M588 44 V234 M681 44 V234"/>
+  <text class="sm" x="582" y="38" text-anchor="end">digital</text>
+  <text class="sm" x="636" y="26" text-anchor="middle">analog</text>
+  <text class="sm" x="636" y="38" text-anchor="middle">baseband</text>
+  <text class="sm" x="686" y="38">passband</text>
+  <text class="sm" x="770" y="26"><tspan class="it">N</tspan><tspan class="sub" dy="3">t</tspan><tspan dy="-3"> = 64 antennas (8 × 8 UPA, λ/2 spacing), carrier </tspan><tspan class="it">f</tspan><tspan class="sub" dy="3">DL</tspan><tspan dy="-3"> = 3.5 GHz</tspan></text>
+  <path class="ln" d="M712 36 V44 M712 36 H1000 M1000 36 V44" stroke-width=".8"/>
+
+  <!-- =============== CHANNEL =============== -->
+  <g class="ray">
+    <path d="M718 60 L900 78"/><path d="M718 60 L900 168"/><path d="M718 60 L900 238"/>
+    <path d="M718 100 L900 78"/><path d="M718 100 L900 168"/><path d="M718 100 L900 238"/>
+    <path d="M718 180 L900 78"/><path d="M718 180 L900 168"/><path d="M718 180 L900 238"/>
+  </g>
+  <text class="sg" x="806" y="300" text-anchor="middle"><tspan class="it">h</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) ∈ ℂ</tspan><tspan class="sub" dy="-4">64</tspan></text>
+  <text class="sm" x="806" y="316" text-anchor="middle">multipath channel, per subcarrier</text>
+
+  <!-- =============== RECEIVERS =============== -->
+  <use href="#ant" x="912" y="78"/>
+  <use href="#ant" x="912" y="238"/>
+  <text class="dots" x="906" y="176">⋮</text>
+
+  <path class="ln" marker-end="url(#a)" d="M912 78 V96 H944"/>
+  <path class="ln" marker-end="url(#a)" d="M912 238 V256 H944"/>
+  <text class="sg" x="918" y="132"><tspan class="it">r</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>)</tspan></text>
+  <text class="sm" x="918" y="148">(6)</text>
+
+  <rect class="bx" x="946" y="76" width="86" height="40"/>
+  <text class="lb" x="989" y="94" text-anchor="middle">RF down-</text>
+  <text class="lb" x="989" y="110" text-anchor="middle">conv., A/D</text>
+  <rect class="bx" x="946" y="236" width="86" height="40"/>
+  <text class="lb" x="989" y="254" text-anchor="middle">RF down-</text>
+  <text class="lb" x="989" y="270" text-anchor="middle">conv., A/D</text>
+
+  <path class="ln" marker-end="url(#a)" d="M1032 96 H1058"/>
+  <path class="ln" marker-end="url(#a)" d="M1032 256 H1058"/>
+  <text class="sg" x="1045" y="66" text-anchor="middle"><tspan class="it">r</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>]</tspan></text>
+
+  <rect class="bx" x="1060" y="76" width="94" height="40"/>
+  <text class="lb" x="1107" y="94" text-anchor="middle">remove CP,</text>
+  <text class="lb" x="1107" y="110" text-anchor="middle">S/P, DFT</text>
+  <rect class="bx" x="1060" y="236" width="94" height="40"/>
+  <text class="lb" x="1107" y="254" text-anchor="middle">remove CP,</text>
+  <text class="lb" x="1107" y="270" text-anchor="middle">S/P, DFT</text>
+
+  <path class="ln" marker-end="url(#a)" d="M1154 96 H1180"/>
+  <path class="ln" marker-end="url(#a)" d="M1154 256 H1180"/>
+  <text class="sg" x="1167" y="66" text-anchor="middle"><tspan class="it">y</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="sm" x="1167" y="50" text-anchor="middle">(7)</text>
+
+  <rect class="bx" x="1182" y="76" width="94" height="40"/>
+  <text class="lb" x="1229" y="94" text-anchor="middle">1-tap eq.,</text>
+  <text class="lb" x="1229" y="110" text-anchor="middle">detector</text>
+  <rect class="bx" x="1182" y="236" width="94" height="40"/>
+  <text class="lb" x="1229" y="254" text-anchor="middle">1-tap eq.,</text>
+  <text class="lb" x="1229" y="270" text-anchor="middle">detector</text>
+
+  <path class="ln" marker-end="url(#a)" d="M1276 96 H1306"/>
+  <path class="ln" marker-end="url(#a)" d="M1276 256 H1306"/>
+  <text class="sg" x="1282" y="84"><tspan class="it">ŝ</tspan><tspan class="sub" dy="3">1</tspan></text>
+  <text class="sm" x="1282" y="66">(8)</text>
+  <text class="sg" x="1282" y="244"><tspan class="it">ŝ</tspan><tspan class="sub" dy="3">K</tspan></text>
+  <text class="sm" x="946" y="140">user 1  (<tspan class="it">n</tspan><tspan class="sub" dy="3">rx</tspan><tspan dy="-3"> = 1 antenna)</tspan></text>
+  <text class="sm" x="946" y="300">user K</text>
+
+  <!-- =============== FEEDBACK LOOP =============== -->
+  <path class="dash" marker-end="url(#a)" d="M1107 276 V330 H1258 V386"/>
+  <rect class="bx" x="1096" y="388" width="180" height="44"/>
+  <text class="lb" x="1186" y="406" text-anchor="middle">channel estimation</text>
+  <text class="lb" x="1186" y="422" text-anchor="middle">from CSI-RS pilots</text>
+
+  <path class="dash" marker-end="url(#a)" d="M1096 410 H1054"/>
+  <text class="sg" x="1075" y="402" text-anchor="middle"><tspan class="it">ĥ</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <rect class="bxf" x="874" y="388" width="178" height="44"/>
+  <text class="lb" x="963" y="406" text-anchor="middle">encoder (UE)</text>
+  <text class="lb" x="963" y="422" text-anchor="middle">CsiNet+ / eType-II</text>
+
+  <path class="dash" marker-end="url(#a)" d="M874 410 H832"/>
+  <text class="sg" x="853" y="402" text-anchor="middle"><tspan class="it">z</tspan></text>
+  <rect class="bx" x="652" y="388" width="178" height="44"/>
+  <text class="lb" x="741" y="406" text-anchor="middle">uplink report at <tspan class="it">f</tspan><tspan class="sub" dy="3">UL</tspan></text>
+  <text class="lb" x="741" y="422" text-anchor="middle">PUCCH / PUSCH, <tspan class="it">B</tspan> bits</text>
+
+  <path class="dash" marker-end="url(#a)" d="M652 410 H610"/>
+  <text class="sg" x="631" y="402" text-anchor="middle"><tspan class="it">z</tspan></text>
+  <rect class="bxf" x="430" y="388" width="178" height="44"/>
+  <text class="lb" x="519" y="406" text-anchor="middle">decoder (gNB)</text>
+  <text class="lb" x="519" y="422" text-anchor="middle">codeword → channel</text>
+
+  <path class="dash" marker-end="url(#a)" d="M430 410 H388"/>
+  <text class="sg" x="409" y="402" text-anchor="middle"><tspan class="it">Ĥ</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <rect class="bx" x="196" y="388" width="190" height="44"/>
+  <text class="lb" x="291" y="406" text-anchor="middle">RZF precoder design</text>
+  <text class="lb" x="291" y="422" text-anchor="middle">Eq. (9)</text>
+
+  <path class="dash" marker-end="url(#a)" d="M291 388 V320 H186 V226"/>
+  <text class="sg" x="196" y="336"><tspan class="it">W</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+
+  <text class="sm" x="196" y="454">FDD: <tspan class="it">f</tspan><tspan class="sub" dy="3">UL</tspan><tspan dy="-3"> ≠ </tspan><tspan class="it">f</tspan><tspan class="sub" dy="3">DL</tspan><tspan dy="-3">, so the gNB cannot infer the downlink channel from what it receives — no reciprocity, unlike TDD. The two shaded blocks are the learned</tspan></text>
+  <text class="sm" x="196" y="470">stages of this thesis; in a Release-16 system they are the eType-II codebook encoder and decoder.</text>
+
+  <!-- =============== EQUATIONS =============== -->
+  <path class="ln" d="M40 496 H1280" stroke-width=".8"/>
+
+  <text class="eq" x="60" y="532"><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) = Σ</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3"> </tspan><tspan class="it">W</tspan><tspan class="sub" dy="3">ik</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) </tspan><tspan class="it">s</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)   ⟺   </tspan><tspan class="it">x</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>) = </tspan><tspan class="it">W</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>) </tspan><tspan class="it">s</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="sm" x="60" y="550">what antenna <tspan class="it">i</tspan> must radiate on subcarrier <tspan class="it">f</tspan> — the only stage that mixes users</text>
+  <text class="eq" x="640" y="532" text-anchor="end">(1)</text>
+
+  <text class="eq" x="60" y="586"><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>] = (1/√</tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">) Σ</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3"> </tspan><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) </tspan><tspan class="it">e</tspan><tspan class="sub" dy="-5"> j2π</tspan><tspan class="sub it">fn</tspan><tspan class="sub">/</tspan><tspan class="sub it">N</tspan><tspan class="sub">f</tspan><tspan dy="5">,   </tspan><tspan class="it">n</tspan><tspan> = 0 … </tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">−1</tspan></text>
+  <text class="sm" x="60" y="604">one IDFT per antenna, along the subcarrier axis: <tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3"> carriers modulated at once</tspan></text>
+  <text class="eq" x="640" y="586" text-anchor="end">(2)</text>
+
+  <text class="eq" x="60" y="640"><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>] = </tspan><tspan class="it">x</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[(</tspan><tspan class="it">n</tspan><tspan>) mod </tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">],   </tspan><tspan class="it">n</tspan><tspan> = −</tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">cp</tspan><tspan dy="-3"> … </tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">−1</tspan></text>
+  <text class="sm" x="60" y="658">cyclic prefix: the last <tspan class="it">N</tspan><tspan class="sub" dy="3">cp</tspan><tspan dy="-3"> samples copied to the front (Figure 2b)</tspan></text>
+  <text class="eq" x="640" y="640" text-anchor="end">(3)</text>
+
+  <text class="eq" x="60" y="694"><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>) = Σ</tspan><tspan class="sub" dy="3">n</tspan><tspan dy="-3"> </tspan><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">[</tspan><tspan class="it">n</tspan><tspan>] </tspan><tspan class="it">g</tspan><tspan>(</tspan><tspan class="it">t</tspan><tspan> − </tspan><tspan class="it">nT</tspan><tspan class="sub" dy="3">s</tspan><tspan dy="-3">),   </tspan><tspan class="it">T</tspan><tspan class="sub" dy="3">s</tspan><tspan dy="-3"> = 1/(</tspan><tspan class="it">N</tspan><tspan class="sub" dy="3">f</tspan><tspan dy="-3">Δ</tspan><tspan class="it">f</tspan><tspan>)</tspan></text>
+  <text class="sm" x="60" y="712">D/A: samples → continuous complex baseband; two converters (ℜ and ℑ) at 122.88 MS/s</text>
+  <text class="eq" x="640" y="694" text-anchor="end">(4)</text>
+
+  <text class="eq" x="60" y="748"><tspan class="it">p</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>) = √2 ℜ{ </tspan><tspan class="it">x̃</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>) </tspan><tspan class="it">e</tspan><tspan class="sub" dy="-5"> j2π</tspan><tspan class="sub it">f</tspan><tspan class="sub">DL</tspan><tspan class="sub it">t</tspan><tspan dy="5"> }</tspan></text>
+  <text class="sm" x="60" y="766">the real passband waveform actually radiated by antenna <tspan class="it">i</tspan> — the only physical voltage</text>
+  <text class="eq" x="640" y="748" text-anchor="end">(5)</text>
+
+  <text class="eq" x="700" y="532"><tspan class="it">r</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>) = Σ</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3"> (</tspan><tspan class="it">h</tspan><tspan class="sub" dy="3">ki</tspan><tspan dy="-3"> ∗ </tspan><tspan class="it">p</tspan><tspan class="sub" dy="3">i</tspan><tspan dy="-3">)(</tspan><tspan class="it">t</tspan><tspan>) + </tspan><tspan class="it">n</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">t</tspan><tspan>)</tspan></text>
+  <text class="sm" x="700" y="550">the air sums all 64 radiated waveforms, each convolved with its own multipath</text>
+  <text class="eq" x="1280" y="532" text-anchor="end">(6)</text>
+
+  <text class="eq" x="700" y="586"><tspan class="it">y</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) = </tspan><tspan class="it">h</tspan><tspan class="sub" dy="3">k</tspan><tspan class="sub" dy="-9">H</tspan><tspan dy="6">(</tspan><tspan class="it">f</tspan><tspan>) </tspan><tspan class="it">x</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>) + </tspan><tspan class="it">n</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>)   ⟺   </tspan><tspan class="it">y</tspan><tspan> = </tspan><tspan class="it">H</tspan><tspan class="sub" dy="3">eff</tspan><tspan dy="-3"> </tspan><tspan class="it">s</tspan><tspan> + </tspan><tspan class="it">n</tspan></text>
+  <text class="sm" x="700" y="604">after CP removal the convolution becomes one multiplication per subcarrier; <tspan class="it">H</tspan><tspan class="sub" dy="3">eff</tspan><tspan dy="-3"> = </tspan><tspan class="it">H</tspan><tspan class="sub" dy="-4">H</tspan><tspan class="it" dy="4">W</tspan></text>
+  <text class="eq" x="1280" y="586" text-anchor="end">(7)</text>
+
+  <text class="eq" x="700" y="640"><tspan class="it">ŝ</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3"> = 𝒬( </tspan><tspan class="it">y</tspan><tspan class="sub" dy="3">k</tspan><tspan dy="-3">(</tspan><tspan class="it">f</tspan><tspan>) / [</tspan><tspan class="it">H</tspan><tspan class="sub" dy="3">eff</tspan><tspan dy="-3">]</tspan><tspan class="sub" dy="3">kk</tspan><tspan dy="-3"> )</tspan></text>
+  <text class="sm" x="700" y="658">divide out one’s own gain, then pick the nearest QAM point (Figure 2d)</text>
+  <text class="eq" x="1280" y="640" text-anchor="end">(8)</text>
+
+  <text class="eq" x="700" y="694"><tspan class="it">W</tspan><tspan>(</tspan><tspan class="it">f</tspan><tspan>) = </tspan><tspan class="it">Ĥ</tspan><tspan>(</tspan><tspan class="it">Ĥ</tspan><tspan class="sub" dy="-5">H</tspan><tspan dy="5"> </tspan><tspan class="it">Ĥ</tspan><tspan> + μ</tspan><tspan class="it">I</tspan><tspan>)</tspan><tspan class="sub" dy="-5">−1</tspan><tspan dy="5">,   μ = </tspan><tspan class="it">K</tspan><tspan>/snr</tspan></text>
+  <text class="sm" x="700" y="712">regularized zero forcing from the <tspan class="it">reconstructed</tspan> channel — cf. Proakis Eq. (16.4–5), β = K/P</text>
+  <text class="eq" x="1280" y="694" text-anchor="end">(9)</text>
+
+  <!-- =============== CAPTION =============== -->
+  <text class="cap" x="40" y="812" font-weight="bold">FIGURE 1</text>
+  <text class="cap" x="120" y="812">Downlink of a 5G FDD massive MU-MIMO OFDM system. Every arrow carries the signal at that point and the number of the equation that defines it.</text>
+  <text class="cap" x="120" y="830">Round brackets with <tspan class="it">f</tspan> denote the frequency domain, square brackets with <tspan class="it">n</tspan> discrete time, round brackets with <tspan class="it">t</tspan> continuous time; <tspan class="it">i</tspan> indexes antennas, <tspan class="it">k</tspan> users.</text>
+</svg>
