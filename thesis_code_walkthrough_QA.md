@@ -3199,7 +3199,28 @@ $N_f$-point inverse DFT is
 $$ \boxed{\;x_i[n] \;=\; \frac{1}{\sqrt{N_f}}\sum_{f=0}^{N_f-1} x_i(f)\,e^{\,\mathrm{j}2\pi fn/N_f} \;=\; \frac{1}{\sqrt{N_f}}\sum_{f=0}^{N_f-1}\Bigl(\sum_{k=1}^{K} W_{ik}(f)\,s_k(f)\Bigr) e^{\,\mathrm{j}2\pi fn/N_f},\;}\qquad n = 0,\dots,N_f-1 $$
 
 with $1/\sqrt{N_f}$ the usual unitary normalization (so the transform preserves energy, as in
-Proakis Eq. 11.2-20). The next block prepends the cyclic prefix, $\tilde x_i[n] = x_i[(n)_{N_f}]$ for
+Proakis Eq. 11.2-20).
+
+The sample spacing of the output is already fixed by this formula, and the argument needs nothing but the
+exponent. In $e^{\mathrm{j}2\pi fn/N_f}$ both $f$ and $n$ are **pure integers** running over
+$0\ldots N_f-1$: there is no hertz and no second anywhere in the expression, because the IDFT is only an
+arithmetic map from $N_f$ numbers to $N_f$ numbers. Physical units enter when we *declare* what the two
+indices mean — bin $f$ is the frequency $f\Delta f$, sample $n$ is the instant $nT_s$ — and those two
+declarations are not independent. A tone of frequency $f\Delta f$ evaluated at time $nT_s$ carries phase
+$2\pi(f\Delta f)(nT_s)$, while the IDFT has already assigned that same term the phase $2\pi fn/N_f$.
+Requiring the two to agree for every $f$ and every $n$ gives
+$$ f n \,\Delta f\, T_s = \frac{fn}{N_f} \quad\Longrightarrow\quad \Delta f\, T_s = \frac{1}{N_f} \quad\Longrightarrow\quad \boxed{\;T_s = \frac{1}{N_f\Delta f}\;} $$
+so $T_s$ is not something the IDFT *computes*; it is the one sample spacing under which the numbers the IDFT
+returned really are samples of the waveform that was asked for. Any other choice would make
+$e^{\mathrm{j}2\pi fn/N_f}$ something other than the tone $f\Delta f$ sampled at $nT_s$, and the antenna would
+radiate a time-scaled version of the intended symbol. With $N_f = 4096$ and $\Delta f = 30$ kHz,
+$\Delta f\,T_s = 1/4096$ and $T_s = 1/122.88$ MHz $= 8.14$ ns. The companion relation $T_u = 1/\Delta f$ has
+the same origin: basis function $f$ completes exactly $f$ whole cycles across the $N_f$ samples, so the
+lowest non-constant one completes a single cycle in $T_u$, which is what makes $\Delta f$ the smallest
+representable spacing — and, equivalently, what places every subcarrier's sinc null on all of its
+neighbours' centres.
+
+The next block prepends the cyclic prefix, $\tilde x_i[n] = x_i[(n)_{N_f}]$ for
 $n = -N_{\text{cp}},\dots,N_f-1$, i.e. it copies the last $N_{\text{cp}}$ samples to the front
 (Figure 2b), and serializes. Everything to this point is still **discrete**: $x_i[n]$ and $\tilde x_i[n]$ are
 finite lists of complex numbers held in the gNB's digital front end, not signals. The transition to continuous
@@ -3344,8 +3365,8 @@ $\Re\{\tilde x_i[n]\}$ drives the $\cos(2\pi f_{\text{DL}}t)$ branch and $\Im\{\
 $-\sin(2\pi f_{\text{DL}}t)$ branch of the I/Q up-converter, which is precisely what
 $\sqrt{2}\,\Re\{\tilde x_i(t)e^{\mathrm{j}2\pi f_{\text{DL}}t}\}$ expands to.
 
-The output index $n$ is indeed a **time** axis: $n$ counts samples at spacing $T_s = 1/(N_f\Delta f)$, so the
-$N_f$ points span the useful symbol duration $T_u = 1/\Delta f = 33.3\ \mu$s at $\Delta f = 30$ kHz
+The output index $n$ is indeed a **time** axis: counting samples at the spacing $T_s$ just derived, the
+$N_f$ points span the useful symbol duration $T_u = N_fT_s = 1/\Delta f = 33.3\ \mu$s at $\Delta f = 30$ kHz
 (Figure 2b). Note that both axes carry $N_f$ points — the DFT is a change of basis, not a compression: the
 same complex numbers are expressed once as *amplitudes of tones* and once as *samples of a waveform*. The two
 axes are reciprocal, and it is worth fixing which number plays which role on each, since the same two numbers
