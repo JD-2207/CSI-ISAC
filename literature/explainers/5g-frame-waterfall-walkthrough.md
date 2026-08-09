@@ -1415,6 +1415,18 @@ This one formula contains most of what the thesis exploits.
   identical on uplink and downlink, but $e^{-\mathrm{j}2\pi f\tau_p}$ is not — and it is that factor which
   the precoder needs.
 
+**One caveat specific to our dataset, and it matters for the localization claim.** The stored channels are
+generated with the ray tracer's delays *normalized*, so the first arriving path sits at $\tau = 0$ and the
+energy concentrates in the leading taps. That is deliberate — it is what makes a 64-tap truncation capture
+most of the energy — but it means **absolute time of flight is not present in the CSI**. Only the
+*relative* delays between paths survive. So of the three geometric quantities above, our encoder sees
+$(\phi_p, \theta_p)$ and the delay *differences*, never $\tau_p$ itself.
+
+Two consequences follow. The learned localization cannot be doing ranging; it is necessarily reading the
+multipath signature, which is why bandwidth behaves as delay-profile *coverage* rather than as ranging
+*resolution*. And the classical baselines cannot share this representation — they read a separate
+time-of-flight quantity kept alongside the CSI precisely because the CSI itself has had it removed.
+
 Sampling at our 3276 subcarrier frequencies gives the matrix the whole pipeline handles:
 $$ \mathbf{H} \;=\; \bigl[\,\mathbf{h}(f_1)\;\;\mathbf{h}(f_2)\;\;\cdots\;\;\mathbf{h}(f_{3276})\,\bigr] \;\in\; \mathbb{C}^{64 \times 3276} \quad\bigl(\mathbb{C}^{32\times 3276}\text{ after virtualization}\bigr). $$
 
@@ -1835,6 +1847,7 @@ Collected in one place, from the sections above:
 | report path | CRC, polar coding, PUCCH, possible loss | 512 bits assumed to arrive intact (§16) |
 | timing | several ms of loop delay | instantaneous (§16.4) |
 | RF | I/Q imbalance, phase noise, amplifier nonlinearity | none (§9) |
+| absolute delay | present, and the basis of ToA/TDOA positioning | removed — delays normalized to the first path, so only relative delays reach the encoder (§13.2) |
 
 None of these invalidate the compression result, and each is a defensible scope decision. Stating them
 explicitly is what makes the result credible rather than fragile.

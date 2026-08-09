@@ -8,6 +8,11 @@ Companion documents:
 - Orientation map (top-down project state): `C:\Users\Fernando\.claude\plans\csi-isac-thesis-session-composed-key.md`
 - This file: the detailed per-question walkthrough log.
 
+Passages marked **📐 THEORY BOX** are standard background — signal-processing, linear-algebra or
+information-theory material that is prerequisite to the discussion but not specific to this thesis. They are
+set apart so that the main line of the text carries only what concerns the project's own design decisions,
+code and results; a reader who already knows the background can skip every box without losing the thread.
+
 Reading order we're following through the pipeline:
 `sionna_rt_gen.py` (+ runner `rt_localization_data_gen.py`) → `data_feed.py` → `multitask_ae.py` → `multitask_train.py`.
 
@@ -3189,6 +3194,39 @@ $f'\Delta f$ recovers $s_{k}(f')$ with no contribution from its neighbours. That
 and it is what allows the chain to be described subcarrier by subcarrier — one QAM point per user per
 resource element, one $K\times K$ system per subcarrier, all of them independent.
 
+**What enters the precoder is already a sequence.** Each user's $s_k$ is not one constellation point repeated
+across the band: the QAM mapper emits **one QAM symbol per subcarrier**, so in a single OFDM symbol user $k$
+supplies a whole vector $s_k(0), s_k(1),\dots,s_k(N_f-1)$, every entry a different point drawn from that
+user's own bit stream. The unit of data is the **resource element** — one subcarrier $\times$ one OFDM symbol
+$\times$ one layer — and every data RE of Figure 2c carries its own symbol. With 3276 usable subcarriers and
+16-QAM this is $3276\times 4 \approx 13{,}100$ bits per user in one OFDM symbol; sending the *same* point on
+every subcarrier would deliver 4 bits instead, which is a repetition code and throws away the whole benefit of
+a wideband channel. Three qualifications keep the count honest: only the 3276 occupied subcarriers of the 4096
+carry anything, and within those some REs are CSI-RS or DM-RS pilots rather than data; the vector is renewed
+every OFDM symbol, so it is one *column* of the resource grid, not the grid; and strictly it is one symbol per
+**layer**, which coincides with per user only because $n_{rx}=1$ here — with a two-antenna UE that user would
+occupy two layers per RE, and the $K$ of these equations would count layers rather than users.
+
+The precoder therefore neither creates nor consumes the frequency axis. It mixes **across users at one
+frequency at a time**: fix $f$, gather the $K$ users' symbols *for that subcarrier* into
+$\mathbf{s}(f) = [s_1(f),\dots,s_K(f)]^{\top}\in\mathbb{C}^{K}$, map it to
+$\mathbf{x}(f) = W(f)\mathbf{s}(f)\in\mathbb{C}^{N_t}$, and repeat independently for every $f$ — with a
+different $W(f)$ each time, since a frequency-selective channel wants different beams across the band. What
+the precoder produces is a new set of sequences, one per *antenna* instead of one per user, each entry still
+tied to a single subcarrier. Nothing in the transmit chain mixes across frequency at all until the IDFT.
+
+Stated as a change of shape, the stage takes $K$ sequences of length $N_f$ to $N_t = 64$ sequences of length
+$N_f$: the subcarrier axis is untouched and the *other* axis is the one that changes, independently at each
+$f$. So the whole precoding stage is 4096 separate little matrix–vector products
+$\mathbb{C}^{K}\to\mathbb{C}^{64}$, sharing nothing with one another except that their results are filed into
+the same table — and each antenna's row of $N_f$ mixed values is then what enters that antenna's IDFT. One
+consequence is worth naming, because it is easy to keep picturing constellations too far down the chain: a
+mixed value $x_i(f)$ is **not** a QAM point. It is a weighted sum of $K$ of them, so it lands anywhere in the
+complex plane, carries no bits of its own, and for large $K$ looks increasingly Gaussian — which is part of
+why the time waveform has such a high peak-to-average ratio (Figure 3c). The constellation exists only at the
+two ends of the link, at the mapper before the precoder and at the detector after the UE divides out
+$[H_{\text{eff}}]_{kk}$; everything in between is arbitrary complex numbers.
+
 Collect the results into one $N_t \times N_f$ table, antennas down, subcarriers across. Then the division
 of labour is easy to state: **the precoder works down the columns (mixing users, one subcarrier at a time),
 and each IDFT works along a row (turning one antenna's spectrum into that antenna's time waveform).** That is
@@ -3201,28 +3239,90 @@ $$ \boxed{\;x_i[n] \;=\; \frac{1}{\sqrt{N_f}}\sum_{f=0}^{N_f-1} x_i(f)\,e^{\,\ma
 with $1/\sqrt{N_f}$ the usual unitary normalization (so the transform preserves energy, as in
 Proakis Eq. 11.2-20).
 
-The sample spacing of the output is already fixed by this formula, and the argument needs nothing but the
-exponent. In $e^{\mathrm{j}2\pi fn/N_f}$ both $f$ and $n$ are **pure integers** running over
-$0\ldots N_f-1$: there is no hertz and no second anywhere in the expression, because the IDFT is only an
-arithmetic map from $N_f$ numbers to $N_f$ numbers. Physical units enter when we *declare* what the two
-indices mean — bin $f$ is the frequency $f\Delta f$, sample $n$ is the instant $nT_s$ — and those two
-declarations are not independent. A tone of frequency $f\Delta f$ evaluated at time $nT_s$ carries phase
-$2\pi(f\Delta f)(nT_s)$, while the IDFT has already assigned that same term the phase $2\pi fn/N_f$.
-Requiring the two to agree for every $f$ and every $n$ gives
-$$ f n \,\Delta f\, T_s = \frac{fn}{N_f} \quad\Longrightarrow\quad \Delta f\, T_s = \frac{1}{N_f} \quad\Longrightarrow\quad \boxed{\;T_s = \frac{1}{N_f\Delta f}\;} $$
-so $T_s$ is not something the IDFT *computes*; it is the one sample spacing under which the numbers the IDFT
-returned really are samples of the waveform that was asked for. Any other choice would make
-$e^{\mathrm{j}2\pi fn/N_f}$ something other than the tone $f\Delta f$ sampled at $nT_s$, and the antenna would
-radiate a time-scaled version of the intended symbol. With $N_f = 4096$ and $\Delta f = 30$ kHz,
-$\Delta f\,T_s = 1/4096$ and $T_s = 1/122.88$ MHz $= 8.14$ ns. The companion relation $T_u = 1/\Delta f$ has
-the same origin: basis function $f$ completes exactly $f$ whole cycles across the $N_f$ samples, so the
-lowest non-constant one completes a single cycle in $T_u$, which is what makes $\Delta f$ the smallest
-representable spacing — and, equivalently, what places every subcarrier's sinc null on all of its
-neighbours' centres.
+> **📐 THEORY BOX — reading the DFT/IDFT, and where $\Delta f$, $T_u$ and $T_s$ come from.**
+> *Standard signal-processing background. Nothing here is specific to this project; skip it if the
+> transform pair is already familiar.* Everything below is shown at $N = 4$, because every mechanism that
+> operates at $N_f = 4096$ already operates at $N = 4$, only with fewer terms to write down.
+>
+> **1. One number generates everything.** Let $w = e^{\mathrm{j}2\pi/N}$: the point one $N$-th of the way
+> around the unit circle. Multiplying by $w$ *rotates* by that much, and after $N$ steps you are home,
+> $w^{N}=1$. At $N=4$, $w = \mathrm{j}$ and its powers are $1,\ \mathrm{j},\ -1,\ -\mathrm{j}$, then repeat.
+>
+> **2. The $N$ tones.** Define tone $f$ as the sequence $e_f[n] = w^{fn}$, $n = 0\ldots N-1$: *take steps of
+> $f$ slices, with $n$ counting the steps.* At $N=4$:
+>
+> | | $n=0$ | $n=1$ | $n=2$ | $n=3$ | laps across the window |
+> |---|---|---|---|---|---|
+> | $e_0$ | $1$ | $1$ | $1$ | $1$ | 0 (never moves — DC) |
+> | $e_1$ | $1$ | $\mathrm{j}$ | $-1$ | $-\mathrm{j}$ | 1 |
+> | $e_2$ | $1$ | $-1$ | $1$ | $-1$ | 2 |
+> | $e_3$ | $1$ | $-\mathrm{j}$ | $-1$ | $\mathrm{j}$ | 3 |
+>
+> So **$f$ counts complete laps across the window**, and there are exactly $N$ distinct tones: $f=N$ would
+> give $w^{Nn}=1$, the same sequence as $f=0$. That is why a length-$N$ signal has $N$ frequencies, no more.
+>
+> **3. The IDFT mixes them.** Given a recipe $X(f)$, scale each tone by its weight and add:
+> $x[n] = \sum_f X(f)\,w^{fn}$. Take $X = (1,0,1,0)$ — one part tone 0, one part tone 2:
+> $(1,1,1,1) + (1,-1,1,-1) = (2,0,2,0)$. Nothing is being *solved* in this direction; a recipe is being
+> executed. This is the transmitter's direction: the QAM points *are* the recipe.
+>
+> **4. The DFT measures them.** To ask how much of tone $f$ is present, multiply the signal by that tone
+> *run backwards* — the conjugate $w^{-fn}$ — and add up. Probing $x = (2,0,2,0)$ for tone 2, with
+> $w^{-2n} = (1,-1,1,-1)$, gives $2+0+2+0 = 4 = N\cdot X(2)$. Probing the same $x$ for tone 1, with
+> $w^{-n} = (1,-\mathrm{j},-1,\mathrm{j})$, gives $2+0-2+0 = 0$. The probe returns one ingredient and
+> **exactly zero** for every other.
+>
+> **5. Why the others vanish.** Probing a signal made of tone $f'$ with tone $f$ produces
+> $w^{f'n}w^{-fn} = w^{(f'-f)n}$ — again just a tone, of index $k = f'-f$. So the question reduces to: what
+> is the sum of all $N$ samples of a tone? For $k=0$ every term is 1 and the sum is $N$. For any other $k$
+> the samples are $N$ points spread evenly around the circle — at $N=4,k=1$: $1+\mathrm{j}-1-\mathrm{j}=0$ —
+> and adding them is finding the centre of mass of equal weights placed symmetrically on a wheel: the centre,
+> **zero**. That single fact is the orthogonality of the tones, and it is what lets the UE read subcarrier
+> 2000 without subcarrier 2001 contaminating it, even though the two overlap completely on the air.
+>
+> **6. Reading the pair.** $x[n] = N^{-1/2}\sum_f X(f)w^{+fn}$ **builds** from tones;
+> $X(f) = N^{-1/2}\sum_n x[n]w^{-fn}$ **measures** against tones. They differ only in the sign of the
+> exponent (forwards vs backwards rotation) and in which index is summed. Since the tones are orthogonal and
+> the $1/\sqrt{N}$ makes them unit-length, the matrix is unitary: the transform is a *rotation* of
+> $\mathbb{C}^{N}$, so no information is created or lost and energy is preserved. $x[n]$ and $X(f)$ are the
+> same $N$ numbers written twice — as *samples of a waveform*, and as *amounts of tones*.
+>
+> **7. Where the seconds and the hertz enter: $\Delta f\,T_u = 1$.** Steps 1–6 contain no physical units at
+> all; $f$ and $n$ are step counts. Units appear only when we say the window lasts $T_u$ seconds. Then,
+> since hertz means *laps per second* and tone $f$ makes $f$ laps in $T_u$ seconds, its frequency is
+> $f/T_u$ Hz. Neighbouring tones are therefore always $1/T_u$ Hz apart, and that gap is what we call
+> $\Delta f$:
+> $$ \Delta f = \frac{1}{T_u} \qquad\Longleftrightarrow\qquad \Delta f\,T_u = 1 . $$
+> Multiplying the units out, $\text{Hz}\times\text{s} = \text{laps}$, so the product being 1 says literally:
+> **the lowest subcarrier completes exactly one lap in one symbol**, and every other completes a whole
+> number of laps. Check it: $30\,000 \times 33.3\times10^{-6} = 1$; one cycle of a 30 kHz wave lasts
+> $33.3\ \mu$s, precisely the symbol length. This is not a formula to memorize but the *fit condition* that
+> step 5 needs — if the symbol lasted 40 $\mu$s the 30 kHz tone would stop mid-lap, the points would no
+> longer be spread evenly, the sum would not be zero, and every subcarrier would leak into its neighbours.
+>
+> **8. And therefore $T_s = 1/(N_f\Delta f)$.** The same reasoning applied to the other index. The IDFT
+> assigns the term $(f,n)$ the phase $2\pi fn/N_f$; declaring that bin $f$ means $f\Delta f$ hertz and sample
+> $n$ means $nT_s$ seconds makes its physical phase $2\pi(f\Delta f)(nT_s)$. The two must agree for every $f$
+> and $n$:
+> $$ fn\,\Delta f\,T_s = \frac{fn}{N_f} \quad\Longrightarrow\quad \Delta f\,T_s = \frac{1}{N_f} \quad\Longrightarrow\quad \boxed{\;T_s = \frac{1}{N_f\,\Delta f}\;} $$
+> So $T_s$ is not something the IDFT *computes*; it is the one sample spacing under which the numbers the
+> IDFT returned really are samples of the waveform that was asked for. Any other choice would make
+> $e^{\mathrm{j}2\pi fn/N_f}$ something other than the tone $f\Delta f$ sampled at $nT_s$, and the antenna
+> would radiate a time-scaled version of the intended symbol. With $N_f = 4096$ and $\Delta f = 30$ kHz,
+> $\Delta f\,T_s = 1/4096$ and $T_s = 1/122.88$ MHz $= 8.14$ ns.
+>
+> **9. Why it is fast.** $w^{fn}$ depends only on $fn \bmod N$, so the $N^2$ products contain only $N$
+> distinct values, endlessly repeated. The FFT is the bookkeeping that exploits that redundancy, taking
+> $N^2$ down to $N\log N$ — for $N_f = 4096$, about 17 million operations down to roughly 49 000. That is
+> what makes running one transform per antenna per symbol, $N_t = 64$ times every 33.3 $\mu$s, affordable.
 
 The next block prepends the cyclic prefix, $\tilde x_i[n] = x_i[(n)_{N_f}]$ for
 $n = -N_{\text{cp}},\dots,N_f-1$, i.e. it copies the last $N_{\text{cp}}$ samples to the front
-(Figure 2b), and serializes. Everything to this point is still **discrete**: $x_i[n]$ and $\tilde x_i[n]$ are
+(Figure 2b), and serializes. The block that leaves this stage — $N_f + N_{\text{cp}}$ samples, lasting
+$T_{\text{cp}} + T_u$ — is one OFDM symbol as antenna $i$ will transmit it, and it holds *all $K$ users' data
+on all $N_f$ subcarriers* blended together, every user's entire frequency sequence spread across every sample.
+That is why one prefix protects the whole thing at once, and why it takes the receiver's DFT to pull it apart
+into per-subcarrier scalars again. Everything to this point is still **discrete**: $x_i[n]$ and $\tilde x_i[n]$ are
 finite lists of complex numbers held in the gNB's digital front end, not signals. The transition to continuous
 time happens in the next block, the D/A converter, which interpolates the samples with a reconstruction
 pulse $g(\cdot)$ at the sampling rate $1/T_s = N_f\Delta f$ (for $N_f = 4096$ and $\Delta f = 30$ kHz, about
@@ -3231,112 +3331,126 @@ $122.88$ Msample/s):
 $$ \tilde x_i(t) \;=\; \sum_{n} \tilde x_i[n]\,g(t - nT_s), \qquad T_s = \frac{1}{N_f\,\Delta f}, $$
 
 with $g$ ideally $\operatorname{sinc}(t/T_s)$ and in practice a shaped filter followed by the analog
-reconstruction filter. Written as a convolution the same operation reads
+reconstruction filter. Until this block the samples are only numbers; the pulse shape is what the converter
+gives them. What the step does to the spectrum — where the image copies of Figure 3f come from, why the
+sample rate is 122.88 MHz rather than 100, and why $g$ never has to be mentioned again afterwards — is worked
+out in the box below.
 
-$$ \tilde x_i(t) \;=\; \Bigl[\sum_n \tilde x_i[n]\,\delta(t - nT_s)\Bigr] * g(t), $$
-
-which is the form that explains the images of Figure 3f: multiplying by an impulse train in time makes the
-spectrum periodic with period $1/T_s$, and convolving with $g$ in time multiplies by $G(f)$ in frequency,
-which is what removes the copies. Until this block the samples are only numbers; the pulse shape is what the
-converter gives them.
-
-**Three meanings of "symbol".** The word is used for three different objects in this section and they are
-easy to conflate. A **QAM symbol** is one constellation point $s_k(f)$, carrying $\log_2 M$ bits, occupying
-one subcarrier of one OFDM symbol. An **OFDM symbol** is the whole block of $N_f$ subcarriers over one
-$T_u$ interval — the unit that the IDFT produces and the cyclic prefix protects, and the column unit of the
-resource grid in Figure 2c. A **sample** $x_i[n]$ or $\tilde x_i[n]$ is neither: it is one number of the time
-sequence, a fixed-point value of typically 12–16 bits for $\Re$ and the same for $\Im$, with no
-bit-to-constellation mapping of its own. Bits become constellation points once, at the QAM mapper before the
-precoder; everything downstream of that moves numbers around.
-
-**The same operation in frequency.** Transforming the convolution turns it into a product, and because
-$\mathcal{F}\{\delta(t - nT_s)\} = e^{-\mathrm{j}2\pi f nT_s}$, each shifted pulse contributes that phase
-ramp times $G(f)$:
-
-$$ \boxed{\;\tilde X_i(f) \;=\; \underbrace{\Bigl(\sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s}\Bigr)}_{\text{periodic in } f \text{ with period } 1/T_s} \; G(f).\;} $$
-
-Reading the two factors is reading Figure 3f. The bracket is the discrete-time Fourier transform of the
-sample sequence, and it is **periodic with period $1/T_s$** — replacing $f$ by $f + 1/T_s$ multiplies every
-term by $e^{-\mathrm{j}2\pi n} = 1$. That periodicity *is* the train of images: sampling cannot produce a
-spectrum that dies away, only one that repeats. The second factor is the rectangle of width $1/T_s$, so the
-product keeps exactly one period and discards the rest. Since $|G(f)|$ is constant across the occupied band,
-inside that surviving period the shape is untouched.
-
-The periodicity is implicit in that form — it has to be checked rather than seen. Poisson's summation formula
-gives the same quantity as a sum over *copies* instead of a sum over *samples*, and there the shifts are
-explicit:
-
-$$ \sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s} \;=\; \frac{1}{T_s}\sum_{m=-\infty}^{\infty} \tilde X_{i,c}\!\left(f - \frac{m}{T_s}\right), $$
-
-where $\tilde X_{i,c}$ is the spectrum of the continuous waveform the samples were taken from. The $m = 0$
-term is the curve of Figure 3b and every other $m$ is a replica of it at $f - m/T_s$ — the dashed images of
-Figure 3f. The two sides are the same function written from the two directions, and the second is the one to
-picture.
-
-The two summation ranges are not in conflict, although they look it: the left sum runs over all $n$ and the
-right over all $m$, while one OFDM symbol has only $N_f + N_{\text{cp}}$ samples. Take
-$\tilde x_{i,c}(t)$ to be the waveform of that one symbol, already zero outside
-$[-T_{\text{cp}}, T_u)$. Its samples are then zero outside the finite range as well, so the infinite sum on
-the left *is* the finite one — the missing terms are zero rather than neglected, and the identity is exact.
-Finite support in time and an endless train of copies in frequency are statements about different axes; a
-signal of finite duration still repeats forever in $f$, because nothing stops the periodicity. What the
-finite support does control is the *shape* being replicated: $\tilde X_{i,c}$ is the transform of a
-time-limited waveform, hence the sinc smearing of width $1/T_u$ already present in Figure 3b, which Poisson
-then copies every $1/T_s$.
-
-**Computing $\tilde X_{i,c}(f)$ by hand.** The quantity being replicated is short enough to derive in three
-lines, and doing so shows where the sincs come from. Write the one-symbol waveform as a windowed sum of
-tones, with the time origin at the centre of the window — a choice that removes a linear phase and changes
-nothing physical — and with $c_m = x_i(m)$ the precoder output on subcarrier $m$:
-
-$$ \tilde x_{i,c}(t) \;=\; \Bigl(\sum_m c_m\,e^{\,\mathrm{j}2\pi m \Delta f\, t}\Bigr)\,\mathrm{rect}\!\left(\frac{t}{T_u}\right). $$
-
-Transform term by term. Each tone contributes an integral over the window,
-$\int_{-T_u/2}^{T_u/2} e^{-\mathrm{j}2\pi(f - m\Delta f)t}\,\mathrm{d}t = T_u\,\operatorname{sinc}\!\bigl((f - m\Delta f)T_u\bigr)$
-with $\operatorname{sinc}(x) = \sin(\pi x)/(\pi x)$, so
-
-$$ \boxed{\;\tilde X_{i,c}(f) \;=\; T_u\sum_m c_m\,\operatorname{sinc}\!\bigl((f - m\Delta f)\,T_u\bigr) \;=\; T_u\sum_m c_m\,\operatorname{sinc}(u - m),\qquad u = f/\Delta f.\;} $$
-
-Only two standard facts are used: a rectangular window of length $T_u$ transforms to a sinc of width
-$1/T_u$, and multiplying by $e^{\mathrm{j}2\pi m\Delta f t}$ shifts that sinc to $m\Delta f$. Linearity does
-the rest, and the result is precisely the weighted sinc sum plotted in Figure 3b.
-
-The consistency check closes the loop with Figure 2a. On a subcarrier centre $f = k\Delta f$ the argument
-$u - m$ is the integer $k - m$, and $\operatorname{sinc}$ of a non-zero integer is zero, so every term but
-one dies:
-
-$$ \tilde X_{i,c}(k\Delta f) \;=\; T_u\,c_k . $$
-
-Sampling the continuous spectrum on the subcarrier grid returns the precoder output itself — that is the
-orthogonality of Figure 2a and the dots of Figure 3b, obtained here as a consequence rather than assumed. If
-the derivation is repeated strictly, with the cyclic prefix included, the window is $T_{\text{cp}} + T_u$
-rather than $T_u$; the sincs become slightly narrower and their nulls no longer land on the subcarrier grid,
-so the clean collapse above is the statement for the useful part alone. That is the relevant one, since the
-receiver discards the prefix before its DFT.
-
-This also exposes the one idealization in Figure 3f. A strictly time-limited signal cannot be strictly
-band-limited, so the sinc tails of $\tilde X_{i,c}$ decay but never vanish, consecutive replicas overlap a
-little, and no $G(f)$ removes them perfectly; the residue is out-of-band emission. It is the reason NR
-occupies 3276 of the 4096 subcarriers rather than all of them — the unused edges are the guard band into
-which the tails are allowed to fall before the spectral mask applies, and the reason the drawing shows the
-curve falling away *before* the edge of $|G(f)|$ rather than reaching it.
-
-It also shows what fixes the sample rate. The replicas are spaced $1/T_s = 122.88$ MHz apart while the
-occupied band is 100 MHz wide, so consecutive copies leave a 22.88 MHz gap, and $G(f)$ can suppress them while
-still being flat across everything that carries data. Had the sample rate been lower than the occupied
-bandwidth the copies would overlap, no filter could separate them, and the reconstruction would be wrong —
-that is aliasing.
-
-Two limits of this expression are worth noting, because they connect the three figures. First, the sum over
-$n$ is **finite in practice** — one OFDM symbol is $N_f + N_{\text{cp}}$ samples, not an endless stream —
-which is why each subcarrier appears smeared into a sinc of width $1/T_u$ (Figure 2a) instead of a spectral
-line, and why Figure 3b is a ragged continuous curve. Second, evaluating that same bracket on the grid $f = k\,\Delta f$
-returns the numbers we started from, $x_i(k)$: the DFT is the DTFT sampled at multiples of $\Delta f$. Those
-are the dots of Figure 3b, and they are the only values the receiver's DFT will read back. Two converters run in parallel, one fed with $\Re\{\tilde x_i[n]\}$ and one with
+Two converters run in parallel, one fed with $\Re\{\tilde x_i[n]\}$ and one with
 $\Im\{\tilde x_i[n]\}$, producing the real and imaginary parts of the same complex baseband waveform
 $\tilde x_i(t)$. The RF stage then up-converts it to the passband signal
 $p_i(t) = \sqrt{2}\,\Re\{\tilde x_i(t)e^{\,\mathrm{j}2\pi f_{\text{DL}}t}\}$ that antenna $i$ radiates — the
 only quantity in the whole chain that is a physical voltage, and the only one that is real-valued (Figure 3).
+
+> **📐 THEORY BOX — the D/A step in the frequency domain: images, the reconstruction filter, and the
+> spectrum of one OFDM symbol.** *Standard sampling theory; it justifies the two claims the main text uses —
+> that $g$ multiplies every subcarrier by the same number, and that 122.88 MHz is fast enough.*
+>
+> **The interpolation, written as a convolution.** Eq. (4) can be split into a sampling step and a filtering
+> step,
+> $$ \tilde x_i(t) \;=\; \Bigl[\sum_n \tilde x_i[n]\,\delta(t - nT_s)\Bigr] * g(t), $$
+> which is the form that explains the images: multiplying by an impulse train in time makes the spectrum
+> periodic with period $1/T_s$, and convolving with $g$ in time multiplies by $G(f)$ in frequency, which is
+> what removes the copies.
+>
+> **The same operation in frequency.** Transforming turns the convolution into a product, and because
+> $\mathcal{F}\{\delta(t - nT_s)\} = e^{-\mathrm{j}2\pi f nT_s}$, each shifted pulse contributes that phase
+> ramp times $G(f)$:
+> $$ \boxed{\;\tilde X_i(f) \;=\; \underbrace{\Bigl(\sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s}\Bigr)}_{\text{periodic in } f \text{ with period } 1/T_s} \; G(f).\;} $$
+> Reading the two factors is reading Figure 3f. The bracket is the discrete-time Fourier transform of the
+> sample sequence, and it is **periodic with period $1/T_s$** — replacing $f$ by $f + 1/T_s$ multiplies every
+> term by $e^{-\mathrm{j}2\pi n} = 1$. That periodicity *is* the train of images: sampling cannot produce a
+> spectrum that dies away, only one that repeats. The second factor is the rectangle of width $1/T_s$, so the
+> product keeps exactly one period and discards the rest; and since $|G(f)|$ is constant across the occupied
+> band, inside that surviving period the shape is untouched. Two limits of the bracket connect the figures:
+> the sum over $n$ is **finite in practice** — one OFDM symbol is $N_f + N_{\text{cp}}$ samples, not an
+> endless stream — which is why each subcarrier appears smeared into a sinc of width $1/T_u$ (Figure 2a)
+> rather than a spectral line and why Figure 3b is a ragged curve; and evaluating it on the grid
+> $f = k\Delta f$ returns the numbers we started from, $x_i(k)$, since the DFT is the DTFT sampled at
+> multiples of $\Delta f$. Those are the dots of Figure 3b, the only values the receiver's DFT reads back.
+>
+> **Poisson: the same thing as a sum over copies.** The periodicity above is implicit — it has to be checked
+> rather than seen. Poisson's summation formula gives the identical quantity as a sum over *copies* instead
+> of a sum over *samples*, and there the shifts are explicit:
+> $$ \sum_n \tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s} \;=\; \frac{1}{T_s}\sum_{m=-\infty}^{\infty} \tilde X_{i,c}\!\left(f - \frac{m}{T_s}\right), $$
+> where $\tilde X_{i,c}$ is the spectrum of the continuous waveform the samples were taken from. The $m = 0$
+> term is the curve of Figure 3b and every other $m$ is a replica of it at $f - m/T_s$ — the dashed images of
+> Figure 3f. The two sides are the same function written from the two directions, and the second is the one
+> to picture.
+>
+> The two summation ranges are not in conflict, although they look it: the left sum runs over all $n$ and the
+> right over all $m$, while one OFDM symbol has only $N_f + N_{\text{cp}}$ samples. Take $\tilde x_{i,c}(t)$
+> to be the waveform of that one symbol, already zero outside $[-T_{\text{cp}}, T_u)$. Its samples are then
+> zero outside the finite range as well, so the infinite sum on the left *is* the finite one — the missing
+> terms are zero rather than neglected, and the identity is exact. Finite support in time and an endless
+> train of copies in frequency are statements about different axes; a signal of finite duration still repeats
+> forever in $f$, because nothing stops the periodicity. What the finite support does control is the *shape*
+> being replicated: $\tilde X_{i,c}$ is the transform of a time-limited waveform, hence the sinc smearing of
+> width $1/T_u$ already present in Figure 3b, which Poisson then copies every $1/T_s$.
+>
+> **Computing $\tilde X_{i,c}(f)$ by hand.** The quantity being replicated is short enough to derive in three
+> lines, and doing so shows where the sincs come from. Write the one-symbol waveform as a windowed sum of
+> tones, with the time origin at the centre of the window — a choice that removes a linear phase and changes
+> nothing physical — and with $c_m = x_i(m)$ the precoder output on subcarrier $m$:
+> $$ \tilde x_{i,c}(t) \;=\; \Bigl(\sum_m c_m\,e^{\,\mathrm{j}2\pi m \Delta f\, t}\Bigr)\,\mathrm{rect}\!\left(\frac{t}{T_u}\right). $$
+> Transform term by term. Each tone contributes an integral over the window,
+> $\int_{-T_u/2}^{T_u/2} e^{-\mathrm{j}2\pi(f - m\Delta f)t}\,\mathrm{d}t = T_u\,\operatorname{sinc}\!\bigl((f - m\Delta f)T_u\bigr)$
+> with $\operatorname{sinc}(x) = \sin(\pi x)/(\pi x)$, so
+> $$ \boxed{\;\tilde X_{i,c}(f) \;=\; T_u\sum_m c_m\,\operatorname{sinc}\!\bigl((f - m\Delta f)\,T_u\bigr) \;=\; T_u\sum_m c_m\,\operatorname{sinc}(u - m),\qquad u = f/\Delta f.\;} $$
+> Only two standard facts are used: a rectangular window of length $T_u$ transforms to a sinc of width
+> $1/T_u$, and multiplying by $e^{\mathrm{j}2\pi m\Delta f t}$ shifts that sinc to $m\Delta f$. Linearity
+> does the rest, and the result is precisely the weighted sinc sum plotted in Figure 3b.
+>
+> The consistency check closes the loop with Figure 2a. On a subcarrier centre $f = k\Delta f$ the argument
+> $u - m$ is the integer $k - m$, and $\operatorname{sinc}$ of a non-zero integer is zero, so every term but
+> one dies:
+> $$ \tilde X_{i,c}(k\Delta f) \;=\; T_u\,c_k . $$
+> Sampling the continuous spectrum on the subcarrier grid returns the precoder output itself — that is the
+> orthogonality of Figure 2a and the dots of Figure 3b, obtained here as a consequence rather than assumed.
+> If the derivation is repeated strictly, with the cyclic prefix included, the window is $T_{\text{cp}}+T_u$
+> rather than $T_u$; the sincs become slightly narrower and their nulls no longer land on the subcarrier
+> grid, so the clean collapse above is the statement for the useful part alone. That is the relevant one,
+> since the receiver discards the prefix before its DFT.
+>
+> **The same thing read straight off the IFFT.** The derivation above transforms the continuous waveform,
+> which is the physically honest route but hides how little the transmitter actually does. Starting instead
+> from the samples the IFFT emits shows the sincs and the images arriving together, from one sum. Take
+> $\tilde x_i[n] = \sum_k c_k\,e^{\mathrm{j}2\pi kn/N_f}$, note that $\Delta f\,T_s = 1/N_f$, and transform
+> the finite sequence:
+> $$ \sum_{n=0}^{N_f-1}\tilde x_i[n]\,e^{-\mathrm{j}2\pi f nT_s} \;=\; \sum_k c_k \sum_{n=0}^{N_f-1} e^{-\mathrm{j}2\pi (f - k\Delta f) nT_s} \;=\; \sum_k c_k\,e^{-\mathrm{j}\phi_k(f)}\,\frac{\sin\bigl(\pi (f - k\Delta f)\,T_u\bigr)}{\sin\bigl(\pi (f - k\Delta f)\,T_s\bigr)}, $$
+> the inner sum being geometric, with $N_fT_s = T_u$ and $\phi_k$ a linear phase from the window's offset
+> origin. That ratio is the **Dirichlet kernel**, and it carries both scales of this section at once. Its
+> numerator vanishes whenever $(f - k\Delta f)T_u$ is a non-zero integer, i.e. at *every other subcarrier
+> centre* — orthogonality, now visible as a property of the formula rather than a consequence checked
+> afterwards. Near its own centre the denominator is small enough that $\sin(\pi x)\approx \pi x$, and the
+> kernel becomes $N_f\operatorname{sinc}\bigl((f-k\Delta f)T_u\bigr)$, recovering the boxed result above up
+> to the usual $T_s$ scaling between a DTFT and a CTFT. Meanwhile the denominator is periodic with period
+> $1/T_s$, so the whole expression repeats every 122.88 MHz: the Dirichlet kernel is the periodic sinc, and
+> the images are not a separate phenomenon added by the converter but the same formula continued past the
+> band edge. One line therefore answers both questions this section raises — where the sincs come from, and
+> where the copies come from — and it makes plain that no stage computes either: they are what the IFFT's
+> own summation looks like when transformed.
+>
+> **What this idealizes, and what fixes the sample rate.** A strictly time-limited signal cannot be strictly
+> band-limited, so the sinc tails of $\tilde X_{i,c}$ decay but never vanish, consecutive replicas overlap a
+> little, and no $G(f)$ removes them perfectly; the residue is out-of-band emission. It is the reason NR
+> occupies 3276 of the 4096 subcarriers rather than all of them — the unused edges are the guard band into
+> which the tails are allowed to fall before the spectral mask applies, and the reason Figure 3f shows the
+> curve falling away *before* the edge of $|G(f)|$ rather than reaching it. The rate itself follows from the
+> same picture: the replicas are spaced $1/T_s = 122.88$ MHz apart while the occupied band is 100 MHz wide,
+> so consecutive copies leave a 22.88 MHz gap and $G(f)$ can suppress them while still being flat across
+> everything that carries data. Had the sample rate been lower than the occupied bandwidth the copies would
+> overlap, no filter could separate them, and the reconstruction would be wrong — that is aliasing.
+
+> **📐 THEORY BOX — three meanings of "symbol".** *Terminology only, but worth pinning down: the word is used
+> for three different objects in this section and they are easy to conflate.* A **QAM symbol** is one
+> constellation point $s_k(f)$, carrying $\log_2 M$ bits, occupying one subcarrier of one OFDM symbol. An
+> **OFDM symbol** is the whole block of $N_f$ subcarriers over one $T_u$ interval — the unit that the IDFT
+> produces and the cyclic prefix protects, and the column unit of the resource grid in Figure 2c. A
+> **sample** $x_i[n]$ or $\tilde x_i[n]$ is neither: it is one number of the time sequence, a fixed-point
+> value of typically 12–16 bits for $\Re$ and the same for $\Im$, with no bit-to-constellation mapping of its
+> own. Bits become constellation points once, at the QAM mapper before the precoder; everything downstream of
+> that moves numbers around.
 
 
 Two things are worth making explicit about this transform, because both are easy to picture wrongly. The
@@ -3365,21 +3479,23 @@ $\Re\{\tilde x_i[n]\}$ drives the $\cos(2\pi f_{\text{DL}}t)$ branch and $\Im\{\
 $-\sin(2\pi f_{\text{DL}}t)$ branch of the I/Q up-converter, which is precisely what
 $\sqrt{2}\,\Re\{\tilde x_i(t)e^{\mathrm{j}2\pi f_{\text{DL}}t}\}$ expands to.
 
-The output index $n$ is indeed a **time** axis: counting samples at the spacing $T_s$ just derived, the
+The output index $n$ is indeed a **time** axis: counting samples at the spacing $T_s$, the
 $N_f$ points span the useful symbol duration $T_u = N_fT_s = 1/\Delta f = 33.3\ \mu$s at $\Delta f = 30$ kHz
-(Figure 2b). Note that both axes carry $N_f$ points — the DFT is a change of basis, not a compression: the
-same complex numbers are expressed once as *amplitudes of tones* and once as *samples of a waveform*. The two
-axes are reciprocal, and it is worth fixing which number plays which role on each, since the same two numbers
-appear on both in swapped positions:
+(Figure 2b).
 
-| | spacing | extent |
-|---|---|---|
-| **time** ($n$) | $T_s = 8.1$ ns | $T_u = N_f T_s = 33.3\ \mu$s |
-| **frequency** ($f$) | $\Delta f = 1/T_u = 30$ kHz | $1/T_s = N_f\Delta f = 122.88$ MHz |
-
-The spacing on one axis is one over the extent of the other. So the subcarriers are spaced by $\Delta f$ and
-the frequency axis *reaches* $1/T_s$; reading $1/T_s$ as the subcarrier spacing would inflate it by a factor
-of $N_f$.
+> **📐 THEORY BOX — the two axes are reciprocal.** *Bookkeeping, but the source of most sign-and-factor
+> confusion, since the same two numbers appear on both axes in swapped positions.* Both axes carry $N_f$
+> points — the DFT is a change of basis, not a compression: the same complex numbers expressed once as
+> *amplitudes of tones* and once as *samples of a waveform*. Which number plays which role:
+>
+> | | spacing | extent |
+> |---|---|---|
+> | **time** ($n$) | $T_s = 8.1$ ns | $T_u = N_f T_s = 33.3\ \mu$s |
+> | **frequency** ($f$) | $\Delta f = 1/T_u = 30$ kHz | $1/T_s = N_f\Delta f = 122.88$ MHz |
+>
+> The spacing on one axis is one over the extent of the other. So the subcarriers are spaced by $\Delta f$
+> and the frequency axis *reaches* $1/T_s$; reading $1/T_s$ as the subcarrier spacing would inflate it by a
+> factor of $N_f$.
 
 *Why bother.* Read $x_i[n]$ again: it is a sum of $N_f$ complex sinusoids at frequencies $f/N_f$, each
 weighted by the symbol we want to send on that subcarrier. The IDFT is simply **an efficient way to modulate
@@ -3429,7 +3545,7 @@ and the $\mathbb{C}^{64}$ channel vector $\mathbf{h}_k(f)$ is defined as the tra
 lobe.
 
 Panels (e) and (f) are the D/A step itself, which the other four panels take for granted. In (e) the stems
-are the numbers $	ilde x_i[n]$ actually held in the digital front end and the curve through them is the
+are the numbers $\tilde x_i[n]$ actually held in the digital front end and the curve through them is the
 voltage they become; the curve passes exactly through every dot and is determined everywhere between them by
 $g$, so the converter adds no information — it only chooses how to join points that were already fixed.
 Panel (f) says the same in frequency, and explains why $g$ never appears again after Eq. (4). Sampling makes
@@ -3440,20 +3556,19 @@ $1/T_s = N_f\Delta f = 122.88$ MHz leaves ample room — it multiplies every sub
 Anything the precoder wrote into $\mathbf{x}(f)$ therefore survives the converter untouched, which is the
 licence for the rest of Topic 25 to reason about $\mathbf{h}_k(f)$ and $W(f)$ and never mention $g$ again.
 
-The two sinc pictures in this section describe different objects, at opposite ends of the Fourier transform.
-The sincs of Figure 2a come from a window in *time*: one OFDM symbol lasts $T_u = 33.3\ \mu$s, so each
-subcarrier is a tone truncated to a rectangle of that length, and a rectangle in time has a sinc spectrum of
-width $1/T_u = 30$ kHz — which is why those sincs are drawn on a frequency axis with exactly the subcarrier
-spacing. The filter $|G(f)|$ of panel (f) is a window in *frequency*: it is rectangular in frequency, of width
-$1/T_s = 122.88$ MHz, and it is its impulse response $g(t)$ that is the sinc, in time, of width $T_s$. The two
-pairs are mirror images:
-
-$$ \underbrace{\text{rect in time } (T_u)}_{\text{one OFDM symbol}} \;\Longleftrightarrow\; \text{sinc in frequency } (1/T_u = 30\text{ kHz}), \qquad
-   \underbrace{\text{sinc in time } (T_s)}_{\text{the D/A pulse } g} \;\Longleftrightarrow\; \text{rect in frequency } (1/T_s = 122.88\text{ MHz}). $$
-
-The scales settle any remaining doubt: $1/T_s$ is $N_f = 4096$ times wider than $1/T_u$, so the whole of
-Figure 2a — indeed the whole of panel (b) — lives inside the flat top of $|G(f)|$. They are not two competing
-descriptions of one axis; one is the fine structure that sits deep inside the other's passband.
+> **📐 THEORY BOX — two rect/sinc pairs, at opposite ends of the transform.** *Reconciles the two sinc
+> pictures in this section, which describe different objects and are easy to read as contradictory.* The
+> sincs of Figure 2a come from a window in *time*: one OFDM symbol lasts $T_u = 33.3\ \mu$s, so each
+> subcarrier is a tone truncated to a rectangle of that length, and a rectangle in time has a sinc spectrum
+> of width $1/T_u = 30$ kHz — which is why those sincs are drawn on a frequency axis with exactly the
+> subcarrier spacing. The filter $|G(f)|$ of Figure 3f is a window in *frequency*: it is rectangular in
+> frequency, of width $1/T_s = 122.88$ MHz, and it is its impulse response $g(t)$ that is the sinc, in time,
+> of width $T_s$. The two pairs are mirror images:
+> $$ \underbrace{\text{rect in time } (T_u)}_{\text{one OFDM symbol}} \;\Longleftrightarrow\; \text{sinc in frequency } (1/T_u = 30\text{ kHz}), \qquad
+>    \underbrace{\text{sinc in time } (T_s)}_{\text{the D/A pulse } g} \;\Longleftrightarrow\; \text{rect in frequency } (1/T_s = 122.88\text{ MHz}). $$
+> The scales settle any remaining doubt: $1/T_s$ is $N_f = 4096$ times wider than $1/T_u$, so the whole of
+> Figure 2a — indeed the whole of Figure 3b — lives inside the flat top of $|G(f)|$. They are not two
+> competing descriptions of one axis; one is the fine structure that sits deep inside the other's passband.
 
 ![Four-panel textbook figure of spatial multiplexing. Panel a shows the array factor of an eight-element half-wavelength array steered simultaneously towards three users at different angles, each main lobe pointing at its own user, with a dashed arrow marking side-lobe leakage from beam 1 that lands on UE 3 and becomes one off-diagonal entry of H-effective. Panel b shows the K by K effective channel matrix H-effective equal to H Hermitian W, its shaded diagonal carrying the wanted signal and its off-diagonal entries the multiuser interference, with the per-user SINR expression and the sum-rate formula below it. Panel c shows two nearly parallel user channel vectors separated by a small angle, with the sum and difference patterns marked as the eigenvectors of A equal to H Hermitian H and eigenvalues one plus and one minus the magnitude of the correlation rho. Panel d plots the array-gain loss, ten log ten of one minus rho squared in decibels, against the correlation magnitude, marking minus 7 dB at rho equal to 0.9 and minus 17 dB at rho equal to 0.99.](figures/mumimo_spatial_geometry.svg)
 
@@ -3631,46 +3746,43 @@ $\Lambda = \operatorname{diag}(\lambda_1,\dots,\lambda_K)$. Not every matrix can
 ones always can, with mutually orthogonal eigenvectors. This is what makes the "inverting a matrix inverts
 its eigenvalues" argument valid at all.
 
-Realness and non-negativity are usually quoted together, but they come from different places and it pays to
-separate them:
+Realness and non-negativity are usually quoted together, but they come from different places: **Hermitian ⇒
+real eigenvalues + an orthonormal eigenbasis (the spectral theorem); Hermitian *and* PSD ⇒ additionally
+$\lambda_i \ge 0$.** The box separates the two.
 
-- **The spectral theorem (Hermitian case)** states: if $A^{H}=A$ then there exist a unitary $U$ ($U^{H}U=I$)
-  and a **real** diagonal $\Lambda$ with $A = U\Lambda U^{H}$. So *realness of the eigenvalues is indeed part
-  of the spectral theorem's statement*, together with the existence of an orthonormal eigenbasis. Realness
-  also has a short proof of its own. Start from the definition of an eigenpair, $A\mathbf{v} =
-  \lambda\mathbf{v}$ with $\mathbf{v} \ne \mathbf{0}$; we may take $\lVert\mathbf{v}\rVert = 1$ without loss
-  of generality, because if $\mathbf{v}$ is an eigenvector so is $\mathbf{v}/\lVert\mathbf{v}\rVert$ with the
-  *same* $\lambda$ (scaling both sides of $A\mathbf{v}=\lambda\mathbf{v}$ by a constant changes nothing).
-
-  The trick is to **turn the vector equation into a scalar equation** by multiplying both sides on the left
-  by the row vector $\mathbf{v}^{H}$:
-
-  $$ \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}\bigl(\lambda\mathbf{v}\bigr) \;=\; \lambda\,\bigl(\mathbf{v}^{H}\mathbf{v}\bigr) \;=\; \lambda\,\lVert\mathbf{v}\rVert^{2} \;=\; \lambda . $$
-
-  Three small facts are used, in order: $\lambda$ is a scalar so it slides out of the product; the inner
-  product of a vector with itself is its squared norm, $\mathbf{v}^{H}\mathbf{v} = \sum_i \lvert v_i\rvert^{2}
-  = \lVert\mathbf{v}\rVert^{2}$ (§A.0); and that squared norm is $1$ by the normalization. **So
-  $\mathbf{v}^{H}A\mathbf{v}$ is not an approximation of the eigenvalue — for a unit eigenvector it equals it
-  exactly**, and this identity is the workhorse used again in the PSD bullet and in consequence 2 below. (Had
-  we not normalized, the same computation would give the *Rayleigh quotient*
-  $\lambda = \mathbf{v}^{H}A\mathbf{v}/\mathbf{v}^{H}\mathbf{v}$; normalizing just clears the denominator.)
-
-  Realness now follows by conjugate-transposing that scalar. Since $\mathbf{v}^{H}A\mathbf{v}$ is a
-  $1\times1$ matrix, its conjugate transpose is just its complex conjugate, and $(XYZ)^{H} = Z^{H}Y^{H}X^{H}$
-  gives
-
-  $$ \lambda^{*} = \bigl(\mathbf{v}^{H}A\mathbf{v}\bigr)^{H} = \mathbf{v}^{H}A^{H}\mathbf{v} = \mathbf{v}^{H}A\mathbf{v} = \lambda, $$
-
-  the third equality being Hermitian symmetry $A^{H} = A$. A number equal to its own conjugate has zero
-  imaginary part, so $\lambda$ is real.
-- **Non-negativity is *not* part of the spectral theorem** — it is the extra content of PSD. It follows in
-  one line from the definition: with $A\mathbf{v}=\lambda\mathbf{v}$, $\lVert\mathbf{v}\rVert = 1$,
-
-  $$ 0 \;\le\; \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}(\lambda\mathbf{v}) \;=\; \lambda\lVert\mathbf{v}\rVert^{2} \;=\; \lambda . $$
-
-  (The first inequality is PSD applied to the particular vector $\mathbf{v}$.) So: **Hermitian ⇒ real
-  eigenvalues + orthonormal eigenbasis (spectral theorem); Hermitian *and* PSD ⇒ additionally
-  $\lambda_i \ge 0$.**
+> **📐 THEORY BOX — where realness and non-negativity actually come from.** *Standard linear algebra; both
+> claims have one-line proofs and the first supplies an identity reused throughout C.2.*
+>
+> **The spectral theorem (Hermitian case)** states: if $A^{H}=A$ then there exist a unitary $U$ ($U^{H}U=I$)
+> and a **real** diagonal $\Lambda$ with $A = U\Lambda U^{H}$. So *realness of the eigenvalues is indeed part
+> of the spectral theorem's statement*, together with the existence of an orthonormal eigenbasis. Realness
+> also has a short proof of its own. Start from the definition of an eigenpair, $A\mathbf{v} =
+> \lambda\mathbf{v}$ with $\mathbf{v} \ne \mathbf{0}$; we may take $\lVert\mathbf{v}\rVert = 1$ without loss
+> of generality, because if $\mathbf{v}$ is an eigenvector so is $\mathbf{v}/\lVert\mathbf{v}\rVert$ with the
+> *same* $\lambda$ (scaling both sides of $A\mathbf{v}=\lambda\mathbf{v}$ by a constant changes nothing).
+>
+> The trick is to **turn the vector equation into a scalar equation** by multiplying both sides on the left
+> by the row vector $\mathbf{v}^{H}$:
+> $$ \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}\bigl(\lambda\mathbf{v}\bigr) \;=\; \lambda\,\bigl(\mathbf{v}^{H}\mathbf{v}\bigr) \;=\; \lambda\,\lVert\mathbf{v}\rVert^{2} \;=\; \lambda . $$
+> Three small facts are used, in order: $\lambda$ is a scalar so it slides out of the product; the inner
+> product of a vector with itself is its squared norm, $\mathbf{v}^{H}\mathbf{v} = \sum_i \lvert v_i\rvert^{2}
+> = \lVert\mathbf{v}\rVert^{2}$ (§A.0); and that squared norm is $1$ by the normalization. **So
+> $\mathbf{v}^{H}A\mathbf{v}$ is not an approximation of the eigenvalue — for a unit eigenvector it equals it
+> exactly**, and this identity is the workhorse used again just below and in consequence 2. (Had we not
+> normalized, the same computation would give the *Rayleigh quotient*
+> $\lambda = \mathbf{v}^{H}A\mathbf{v}/\mathbf{v}^{H}\mathbf{v}$; normalizing just clears the denominator.)
+>
+> Realness now follows by conjugate-transposing that scalar. Since $\mathbf{v}^{H}A\mathbf{v}$ is a
+> $1\times1$ matrix, its conjugate transpose is just its complex conjugate, and $(XYZ)^{H} = Z^{H}Y^{H}X^{H}$
+> gives
+> $$ \lambda^{*} = \bigl(\mathbf{v}^{H}A\mathbf{v}\bigr)^{H} = \mathbf{v}^{H}A^{H}\mathbf{v} = \mathbf{v}^{H}A\mathbf{v} = \lambda, $$
+> the third equality being Hermitian symmetry $A^{H} = A$. A number equal to its own conjugate has zero
+> imaginary part, so $\lambda$ is real.
+>
+> **Non-negativity is *not* part of the spectral theorem** — it is the extra content of PSD. It follows in
+> one line from the definition: with $A\mathbf{v}=\lambda\mathbf{v}$, $\lVert\mathbf{v}\rVert = 1$,
+> $$ 0 \;\le\; \mathbf{v}^{H}A\mathbf{v} \;=\; \mathbf{v}^{H}(\lambda\mathbf{v}) \;=\; \lambda\lVert\mathbf{v}\rVert^{2} \;=\; \lambda , $$
+> the first inequality being PSD applied to the particular vector $\mathbf{v}$.
 
 **2. The eigenvalues are real and non-negative**, so they can be ordered
 $\lambda_1 \ge \dots \ge \lambda_K \ge 0$ and "the smallest one going to zero" is a meaningful statement.
@@ -3698,50 +3810,49 @@ direction $i$ per unit of drive. **Small $\lambda_i$ = a recipe in which the use
 direction the ZF inverse then multiplies by $1/\lambda_i$, and hence the explosion of C.2.1.
 
 **3. $A + \mu I$ is strictly positive definite for any $\mu>0$**, so the regularized inverse in l.104
-**can never fail** — the formal guarantee behind "the cliff is gone". Two small proofs:
+**can never fail** — the formal guarantee behind "the cliff is gone". Adding $\mu I$ leaves the eigenvectors
+alone and lifts every eigenvalue to $\lambda_i + \mu \ge \mu > 0$, and a matrix with no zero eigenvalue is
+invertible.
 
-*Why the eigenvalues of $A + \mu I$ are $\lambda_i + \mu$.* Adding a multiple of the identity leaves every
-eigenvector untouched and simply shifts every eigenvalue. Take any eigenpair of $A$ and apply the new matrix
-to the same vector, using $I\mathbf{u}_i = \mathbf{u}_i$:
-
-$$ (A + \mu I)\,\mathbf{u}_i \;=\; A\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; \lambda_i\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; (\lambda_i + \mu)\,\mathbf{u}_i . $$
-
-That is the *definition* of "$\mathbf{u}_i$ is an eigenvector of $A + \mu I$ with eigenvalue
-$\lambda_i + \mu$". Since the $K$ vectors $\mathbf{u}_i$ are linearly independent (orthonormal), these are
-*all* $K$ eigenvalues, not just some of them. Equivalently in matrix form:
-$A + \mu I = U\Lambda U^{H} + \mu UU^{H} = U(\Lambda + \mu I)U^{H}$, which is again a diagonalization, with
-diagonal entries $\lambda_i + \mu$. Because $\lambda_i \ge 0$ and $\mu > 0$, every one of them satisfies
-$\lambda_i + \mu \ge \mu > 0$ — **strictly** positive.
-
-*Why a strictly positive-definite matrix is always invertible.* A square matrix fails to be invertible
-exactly when some non-zero vector is sent to zero (a non-trivial null space, equivalently a zero
-eigenvalue). Suppose $B$ is positive definite, i.e. $\mathbf{a}^{H}B\mathbf{a} > 0$ for all
-$\mathbf{a}\ne\mathbf{0}$, and suppose $B\mathbf{a} = \mathbf{0}$ for some $\mathbf{a}\ne\mathbf{0}$. Then
-$\mathbf{a}^{H}B\mathbf{a} = \mathbf{a}^{H}\mathbf{0} = 0$, contradicting the strict inequality. So no such
-$\mathbf{a}$ exists, the null space is trivial, and $B$ is invertible.
-
-In eigenvalue language the same fact reads
-
-$$ \det\bigl(A+\mu I\bigr) \;=\; \prod_{i=1}^{K}\bigl(\lambda_i+\mu\bigr) \;\ge\; \mu^{K} \;>\; 0, $$
-
-and a non-zero determinant is invertibility. Each piece:
-
-- **The determinant is the product of the eigenvalues.** Take determinants of the diagonalization
-  $A + \mu I = U(\Lambda+\mu I)U^{H}$ and use $\det(XY) = \det X\,\det Y$ together with
-  $\det U^{H} = (\det U)^{*}$ and $\lvert\det U\rvert = 1$ for unitary $U$ (which follows from
-  $\det(U^{H}U) = \det I = 1$):
-
-  $$ \det(A+\mu I) = \det U\,\det(\Lambda+\mu I)\,\det U^{H} = \lvert\det U\rvert^{2}\det(\Lambda+\mu I) = \det(\Lambda+\mu I). $$
-
-  The rotations cancel, leaving a **diagonal** matrix whose determinant is simply the product of its diagonal
-  entries — and those entries are the $\lambda_i + \mu$ established just above. (More generally, for any
-  square matrix $\det = \prod_i\lambda_i$ counted with multiplicity; the diagonalization just makes it
-  visible.)
-- **The product is at least $\mu^{K}$.** Every factor obeys $\lambda_i + \mu \ge \mu$, because
-  $\lambda_i \ge 0$ by PSD. All factors are positive, so multiplying $K$ such inequalities preserves the
-  direction: $\prod_i(\lambda_i+\mu) \ge \prod_i \mu = \mu^{K}$. (Positivity matters — multiplying
-  inequalities together is only valid for non-negative quantities, and PSD is exactly what supplies it.)
-- **$\mu^{K} > 0$** since $\mu > 0$, so the determinant can never reach zero, whatever the channel does.
+> **📐 THEORY BOX — why the shift works: eigenvalues of $A+\mu I$, and positive definite ⇒ invertible.**
+> *Two textbook proofs, plus the determinant version of the same statement.*
+>
+> *Why the eigenvalues of $A + \mu I$ are $\lambda_i + \mu$.* Adding a multiple of the identity leaves every
+> eigenvector untouched and simply shifts every eigenvalue. Take any eigenpair of $A$ and apply the new
+> matrix to the same vector, using $I\mathbf{u}_i = \mathbf{u}_i$:
+> $$ (A + \mu I)\,\mathbf{u}_i \;=\; A\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; \lambda_i\mathbf{u}_i + \mu\,\mathbf{u}_i \;=\; (\lambda_i + \mu)\,\mathbf{u}_i . $$
+> That is the *definition* of "$\mathbf{u}_i$ is an eigenvector of $A + \mu I$ with eigenvalue
+> $\lambda_i + \mu$". Since the $K$ vectors $\mathbf{u}_i$ are linearly independent (orthonormal), these are
+> *all* $K$ eigenvalues, not just some of them. Equivalently in matrix form:
+> $A + \mu I = U\Lambda U^{H} + \mu UU^{H} = U(\Lambda + \mu I)U^{H}$, which is again a diagonalization, with
+> diagonal entries $\lambda_i + \mu$. Because $\lambda_i \ge 0$ and $\mu > 0$, every one of them satisfies
+> $\lambda_i + \mu \ge \mu > 0$ — **strictly** positive.
+>
+> *Why a strictly positive-definite matrix is always invertible.* A square matrix fails to be invertible
+> exactly when some non-zero vector is sent to zero (a non-trivial null space, equivalently a zero
+> eigenvalue). Suppose $B$ is positive definite, i.e. $\mathbf{a}^{H}B\mathbf{a} > 0$ for all
+> $\mathbf{a}\ne\mathbf{0}$, and suppose $B\mathbf{a} = \mathbf{0}$ for some $\mathbf{a}\ne\mathbf{0}$. Then
+> $\mathbf{a}^{H}B\mathbf{a} = \mathbf{a}^{H}\mathbf{0} = 0$, contradicting the strict inequality. So no such
+> $\mathbf{a}$ exists, the null space is trivial, and $B$ is invertible.
+>
+> In eigenvalue language the same fact reads
+> $$ \det\bigl(A+\mu I\bigr) \;=\; \prod_{i=1}^{K}\bigl(\lambda_i+\mu\bigr) \;\ge\; \mu^{K} \;>\; 0, $$
+> and a non-zero determinant is invertibility. Each piece:
+>
+> - **The determinant is the product of the eigenvalues.** Take determinants of the diagonalization
+>   $A + \mu I = U(\Lambda+\mu I)U^{H}$ and use $\det(XY) = \det X\,\det Y$ together with
+>   $\det U^{H} = (\det U)^{*}$ and $\lvert\det U\rvert = 1$ for unitary $U$ (which follows from
+>   $\det(U^{H}U) = \det I = 1$):
+>   $$ \det(A+\mu I) = \det U\,\det(\Lambda+\mu I)\,\det U^{H} = \lvert\det U\rvert^{2}\det(\Lambda+\mu I) = \det(\Lambda+\mu I). $$
+>   The rotations cancel, leaving a **diagonal** matrix whose determinant is simply the product of its
+>   diagonal entries — and those entries are the $\lambda_i + \mu$ established just above. (More generally,
+>   for any square matrix $\det = \prod_i\lambda_i$ counted with multiplicity; the diagonalization just makes
+>   it visible.)
+> - **The product is at least $\mu^{K}$.** Every factor obeys $\lambda_i + \mu \ge \mu$, because
+>   $\lambda_i \ge 0$ by PSD. All factors are positive, so multiplying $K$ such inequalities preserves the
+>   direction: $\prod_i(\lambda_i+\mu) \ge \prod_i \mu = \mu^{K}$. (Positivity matters — multiplying
+>   inequalities together is only valid for non-negative quantities, and PSD is exactly what supplies it.)
+> - **$\mu^{K} > 0$** since $\mu > 0$, so the determinant can never reach zero, whatever the channel does.
 
 Contrast with plain ZF, where $A$ is only PSD — $\lambda_K = 0$ is *allowed*, so one factor of the product
 vanishes, $\det A = 0$, and the inverse genuinely does not exist. Note this determinant argument only
@@ -3863,25 +3974,27 @@ taking reciprocals of those eigenvalues — hence $1/(\lambda_i+\mu)$ in the mid
 the expression changes. Compared to the unregularized $1/\lambda_i$ of C.2.1, every division has had its
 denominator pushed up by $\mu$; that is the whole intervention.
 
-The **right-hand side** reads off how large the result can get. The spectral norm is *defined* as the worst
-stretching factor over all unit vectors, $\lVert B\rVert_2 \triangleq \max_{\lVert\mathbf{x}\rVert = 1}
-\lVert B\mathbf{x}\rVert$, and for a Hermitian $B$ it equals $\max_i \lvert\lambda_i\rvert$. The proof is the
-three-stage picture of C.2.1 read quantitatively. Expand any unit $\mathbf{x}$ in the orthonormal eigenbasis,
-$\mathbf{x} = \sum_i c_i\mathbf{u}_i$ with $c_i = \mathbf{u}_i^{H}\mathbf{x}$; orthonormality (Parseval)
-gives $\sum_i \lvert c_i\rvert^{2} = \lVert\mathbf{x}\rVert^{2} = 1$. Applying $B$ scales each coordinate by
-its own eigenvalue, $B\mathbf{x} = \sum_i \lambda_i c_i\mathbf{u}_i$, and measuring the result — again by
-orthonormality, so there are no cross terms — gives
+The **right-hand side** reads off how large the result can get, using the fact that for a Hermitian $B$ the
+spectral norm — the worst stretching factor over all unit vectors — is simply its largest eigenvalue in
+magnitude.
 
-$$ \lVert B\mathbf{x}\rVert^{2} = \sum_i \lvert\lambda_i\rvert^{2}\lvert c_i\rvert^{2} \;\le\; \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}\underbrace{\sum_i \lvert c_i\rvert^{2}}_{=\,1} = \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}. $$
-
-So no unit vector can be stretched by more than $\max_i\lvert\lambda_i\rvert$ — the norm is at most that. It
-is also at least that, because the bound is *attained*: choose $\mathbf{x} = \mathbf{u}_{i^\star}$, the
-eigenvector of the largest eigenvalue, and then $\lVert B\mathbf{x}\rVert = \lvert\lambda_{i^\star}\rvert$
-exactly. Bounded above by it and reaching it ⇒ equal to it. Intuitively: a Hermitian matrix does nothing but
-scale $K$ orthogonal directions independently, so the most it can ever do to a vector is what it does to its
-most-stretched direction. (Hermitian-ness is what makes this clean — for a general matrix the eigenvectors
-need not be orthogonal and $\lVert B\rVert_2$ is the largest *singular* value instead, which can exceed the
-largest eigenvalue.)
+> **📐 THEORY BOX — the spectral norm of a Hermitian matrix is $\max_i\lvert\lambda_i\rvert$.** *Standard
+> result; the proof is the three-stage eigenbasis picture of C.2.1 read quantitatively.* The norm is
+> *defined* as $\lVert B\rVert_2 \triangleq \max_{\lVert\mathbf{x}\rVert = 1}\lVert B\mathbf{x}\rVert$.
+> Expand any unit $\mathbf{x}$ in the orthonormal eigenbasis, $\mathbf{x} = \sum_i c_i\mathbf{u}_i$ with
+> $c_i = \mathbf{u}_i^{H}\mathbf{x}$; orthonormality (Parseval) gives
+> $\sum_i \lvert c_i\rvert^{2} = \lVert\mathbf{x}\rVert^{2} = 1$. Applying $B$ scales each coordinate by its
+> own eigenvalue, $B\mathbf{x} = \sum_i \lambda_i c_i\mathbf{u}_i$, and measuring the result — again by
+> orthonormality, so there are no cross terms — gives
+> $$ \lVert B\mathbf{x}\rVert^{2} = \sum_i \lvert\lambda_i\rvert^{2}\lvert c_i\rvert^{2} \;\le\; \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}\underbrace{\sum_i \lvert c_i\rvert^{2}}_{=\,1} = \bigl(\max_i \lvert\lambda_i\rvert\bigr)^{2}. $$
+> So no unit vector can be stretched by more than $\max_i\lvert\lambda_i\rvert$ — the norm is at most that.
+> It is also at least that, because the bound is *attained*: choose $\mathbf{x} = \mathbf{u}_{i^\star}$, the
+> eigenvector of the largest eigenvalue, and then $\lVert B\mathbf{x}\rVert = \lvert\lambda_{i^\star}\rvert$
+> exactly. Bounded above by it and reaching it ⇒ equal to it. Intuitively: a Hermitian matrix does nothing
+> but scale $K$ orthogonal directions independently, so the most it can ever do to a vector is what it does
+> to its most-stretched direction. (Hermitian-ness is what makes this clean — for a general matrix the
+> eigenvectors need not be orthogonal and $\lVert B\rVert_2$ is the largest *singular* value instead, which
+> can exceed the largest eigenvalue.)
 
 Here $B = (A+\mu I)^{-1}$, whose eigenvalues are the $1/(\lambda_i+\mu)$, and a reciprocal is
 largest where the denominator is smallest, i.e. at the smallest $\lambda_i$, namely $\lambda_K$. So the worst
@@ -4438,8 +4551,12 @@ interference-limited sum-rate ceiling = the regime where the DL-vs-eType-II gap 
 $$W = \hat{H}\,(\hat{H}^H \hat{H} + (K/P) I)^{-1}, \quad \text{scaled to } \lVert W\rVert_F^2 = P \ \ (\text{noise} = 1)$$
 $$\text{SINR}_k = \frac{|h_k^H w_k|^2}{\sum_{j\ne k} |h_k^H w_j|^2 + 1}, \qquad R = \sum_k \log_2(1 + \text{SINR}_k)$$
 The precoder $W$ is built from the reconstructed $\hat{H}$ but SCORED on the TRUE $H_{\text{true}}$, so the off-diagonal
-$h_k^H w_j$ terms (inter-user leakage) are exactly the geometry error. Perfect CSI -> RZF NULLS interference
-(off-diagonals -> 0); imperfect CSI leaks. $\text{reg} = K/\text{snr}$ is the MMSE/RZF regularization; users are normalized
+$h_k^H w_j$ terms (inter-user leakage) are exactly the geometry error. Even under PERFECT CSI the
+off-diagonals are not zero: the regularizer deliberately leaves a floor, and $W \to$ ZF (exact nulling) only
+as $P \to \infty$, where $\text{reg} = K/P \to 0$. That floor is the price paid for stability when two users
+are nearly parallel. What imperfect CSI adds on top is leakage that scales with $P$ exactly as the wanted
+signal does — so unlike the regularization floor it does NOT wash out at high power, and it is what sets the
+interference-limited ceiling. $\text{reg} = K/\text{snr}$ is the MMSE/RZF regularization; users are normalized
 to equal average power so the metric isolates CSI-error, not near/far imbalance. This is the identical
 computation as the training-time `_rzf_sumrate_torch` (Topic 25) — the loss and the eval agree.
 `sumrate_vs_snr` sweeps transmit SNR (mean over user groups + subcarriers).
@@ -4455,8 +4572,10 @@ quantization -> $\text{encoded\_dim}\times b$ bits) for the matched comparison.
 ### TR 38.843 sec 6.2.1 CSI KPI stack (`sgcs_nmse`, `per_layer_sgcs`)
 - **Intermediate KPIs** = "SGCS and/or NMSE". `sgcs_nmse`: **SGCS** = squared generalized cosine similarity
   $|a^H b|^2/(\lVert a\rVert^2\lVert b\rVert^2)$ pooled over UEs+subcarriers (scale/phase-INVARIANT -> the spec's primary,
-  cross-method-fair metric); **NMSE** in dB with the per-vector OPTIMAL complex scalar $\alpha = \langle a,b\rangle/\langle b,b\rangle$
-  removed, so a method that gets the DIRECTION right at a different SCALE (eType-II/CS) is scored fairly.
+  cross-method-fair metric); **NMSE** in dB with the per-vector OPTIMAL complex scalar
+  $\alpha = b^{H}a / b^{H}b$ removed — the minimiser of $\lVert a - \alpha b\rVert^{2}$, so the convention is
+  $\langle a,b\rangle = b^{H}a$ (linear in the first argument) — so a method that gets the DIRECTION right at
+  a different SCALE (eType-II/CS) is scored fairly.
   Rank-1 here (n_rx=1) -> a single SGCS value. `per_layer_sgcs` is the rank-R (Tier-4) per-layer version.
 - **Eventual KPI shape** = per-user SE reported as **mean + cell-edge (5%-ile) + CDF**, mirroring the spec's
   "average UPT + 5%-ile UPT + CDF of UPT". **HONEST CAVEAT (in the docstring):** this is a FULL-BUFFER
