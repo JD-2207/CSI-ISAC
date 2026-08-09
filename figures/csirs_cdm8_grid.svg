@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 920" width="1560" height="920" role="img" aria-labelledby="t d">
+<title id="t">The 32-port CSI-RS resource mapping in one PRB</title>
+<desc id="d">Resource grid of one physical resource block during a CSI-RS slot, 14 OFDM symbols across and 12 subcarriers down. Symbols 0 and 1 carry PDCCH and symbol 2 carries DM-RS. Thirty-two resource elements carry CSI-RS: four CDM groups, each occupying one pair of adjacent subcarriers across OFDM symbols 5 to 8, so each group holds 8 resource elements and carries 8 antenna ports superimposed. Group 1 carries ports 3000 to 3007, group 2 ports 3008 to 3015, group 3 ports 3016 to 3023 and group 4 ports 3024 to 3031. Each cell is labelled with its position pair k-prime and l-prime inside the group's code. A panel on the right opens group 1 up, showing its eight resource elements each carrying its own sequence value r, shared by all eight ports, and the Walsh code construction in which port s uses frequency-domain row s modulo 2 and time-domain row s divided by 2. A worked example multiplies the code of port 3004 by the code of port 3007 and sums to zero, which is why the ports can be separated. A closing note warns that the separation holds only while the channel is constant across all eight resource elements.</desc>
+
+<style>
+  :root{
+    --fg:#111827; --dim:#6b7280; --rule:#d1d5db; --panel:#ffffff; --band:#f3f4f6;
+    --pdcch:#e5e7eb; --dmrs:#fde68a; --data:#f9fafb;
+    --g0:#dbeafe; --g0S:#2563eb; --g0T:#1e3a8a;
+    --g1:#dcfce7; --g1S:#16a34a; --g1T:#14532d;
+    --g2:#fae8ff; --g2S:#c026d3; --g2T:#701a75;
+    --g3:#ffedd5; --g3S:#ea580c; --g3T:#7c2d12;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --fg:#e5e7eb; --dim:#9ca3af; --rule:#374151; --panel:#0f1420; --band:#161d2b;
+      --pdcch:#26303f; --dmrs:#4a3a12; --data:#141a24;
+      --g0:#14304f; --g0S:#60a5fa; --g0T:#bfdbfe;
+      --g1:#12351f; --g1S:#4ade80; --g1T:#bbf7d0;
+      --g2:#3b1140; --g2S:#f0abfc; --g2T:#f5d0fe;
+      --g3:#42210b; --g3S:#fb923c; --g3T:#fed7aa;
+    }
+  }
+  :root[data-theme="dark"]{
+    --fg:#e5e7eb; --dim:#9ca3af; --rule:#374151; --panel:#0f1420; --band:#161d2b;
+    --pdcch:#26303f; --dmrs:#4a3a12; --data:#141a24;
+    --g0:#14304f; --g0S:#60a5fa; --g0T:#bfdbfe;
+    --g1:#12351f; --g1S:#4ade80; --g1T:#bbf7d0;
+    --g2:#3b1140; --g2S:#f0abfc; --g2T:#f5d0fe;
+    --g3:#42210b; --g3S:#fb923c; --g3T:#fed7aa;
+  }
+  :root[data-theme="light"]{
+    --fg:#111827; --dim:#6b7280; --rule:#d1d5db; --panel:#ffffff; --band:#f3f4f6;
+    --pdcch:#e5e7eb; --dmrs:#fde68a; --data:#f9fafb;
+    --g0:#dbeafe; --g0S:#2563eb; --g0T:#1e3a8a;
+    --g1:#dcfce7; --g1S:#16a34a; --g1T:#14532d;
+    --g2:#fae8ff; --g2S:#c026d3; --g2T:#701a75;
+    --g3:#ffedd5; --g3S:#ea580c; --g3T:#7c2d12;
+  }
+</style>
+<rect x="0" y="0" width="1560" height="920" fill="var(--panel)"/>
+<text x="60" y="56" font-size="25" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">One PRB of the CSI-RS slot — 32 ports on 32 resource elements</text>
+<text x="60" y="84" font-size="13.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">cdm8-FD2-TD4, density 1  ·  4 CDM groups x 8 ports  ·  each group = 2 subcarriers x 4 OFDM symbols</text>
+<text x="60" y="108" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">The pattern repeats in every PRB, with n the PRB index. Which pairs are used is set by frequencyDomainAllocation, but they always start on an even subcarrier.</text>
+<rect x="60" y="130" width="790" height="80" rx="8" fill="var(--band)" stroke="var(--rule)"/>
+<text x="76" y="154" font-size="10" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="1.2">EVERY CSI-RS RESOURCE ELEMENT CARRIES</text>
+<text x="76" y="178" font-size="14" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">a(k,l)  =  β · w_f(k') · w_t(l') · r(m)</text>
+<text x="76" y="198" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">one r per resource element, shared by all 8 ports of the group — and by the other three groups too</text>
+<text x="458" y="226" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="700" letter-spacing="1.4">OFDM SYMBOL  l</text>
+<text x="172" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">0</text>
+<text x="216" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">1</text>
+<text x="260" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">2</text>
+<text x="304" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">3</text>
+<text x="348" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">4</text>
+<text x="392" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">5</text>
+<text x="436" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">6</text>
+<text x="480" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">7</text>
+<text x="524" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">8</text>
+<text x="568" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">9</text>
+<text x="612" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">10</text>
+<text x="656" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">11</text>
+<text x="700" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">12</text>
+<text x="744" y="250" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">13</text>
+<g transform="translate(58,458) rotate(-90)">
+<text x="0" y="0" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="700" letter-spacing="1.4">SUBCARRIER  k</text>
+</g>
+<text x="130" y="632.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">0</text>
+<text x="130" y="601.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">1</text>
+<text x="130" y="570.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">2</text>
+<text x="130" y="539.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">3</text>
+<text x="130" y="508.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">4</text>
+<text x="130" y="477.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">5</text>
+<text x="130" y="446.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">6</text>
+<text x="130" y="415.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">7</text>
+<text x="130" y="384.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">8</text>
+<text x="130" y="353.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">9</text>
+<text x="130" y="322.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">10</text>
+<text x="130" y="291.5" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">11</text>
+<rect x="151.5" y="614.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="614.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="614.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="614.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="392" y="632.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">00</text>
+<rect x="415.5" y="614.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="436" y="632.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">01</text>
+<rect x="459.5" y="614.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="480" y="632.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">02</text>
+<rect x="503.5" y="614.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="524" y="632.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">03</text>
+<rect x="547.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="614.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="583.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="583.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="583.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="583.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="392" y="601.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">10</text>
+<rect x="415.5" y="583.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="436" y="601.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">11</text>
+<rect x="459.5" y="583.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="480" y="601.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">12</text>
+<rect x="503.5" y="583.5" width="41" height="28" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.6"/>
+<text x="524" y="601.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="400" letter-spacing="0">13</text>
+<rect x="547.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="583.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="552.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="552.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="552.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="552.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="392" y="570.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">00</text>
+<rect x="415.5" y="552.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="436" y="570.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">01</text>
+<rect x="459.5" y="552.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="480" y="570.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">02</text>
+<rect x="503.5" y="552.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="524" y="570.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">03</text>
+<rect x="547.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="552.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="521.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="521.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="521.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="521.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="392" y="539.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">10</text>
+<rect x="415.5" y="521.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="436" y="539.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">11</text>
+<rect x="459.5" y="521.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="480" y="539.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">12</text>
+<rect x="503.5" y="521.5" width="41" height="28" rx="3" fill="var(--g1)" stroke="var(--g1S)" stroke-width="1.6"/>
+<text x="524" y="539.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g1T)" text-anchor="middle" font-weight="400" letter-spacing="0">13</text>
+<rect x="547.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="521.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="490.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="490.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="490.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="415.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="459.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="503.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="547.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="490.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="459.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="459.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="459.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="415.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="459.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="503.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="547.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="459.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="428.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="428.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="428.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="428.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="392" y="446.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">00</text>
+<rect x="415.5" y="428.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="436" y="446.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">01</text>
+<rect x="459.5" y="428.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="480" y="446.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">02</text>
+<rect x="503.5" y="428.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="524" y="446.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">03</text>
+<rect x="547.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="428.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="397.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="397.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="397.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="397.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="392" y="415.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">10</text>
+<rect x="415.5" y="397.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="436" y="415.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">11</text>
+<rect x="459.5" y="397.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="480" y="415.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">12</text>
+<rect x="503.5" y="397.5" width="41" height="28" rx="3" fill="var(--g2)" stroke="var(--g2S)" stroke-width="1.6"/>
+<text x="524" y="415.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g2T)" text-anchor="middle" font-weight="400" letter-spacing="0">13</text>
+<rect x="547.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="397.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="366.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="366.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="366.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="366.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="392" y="384.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">00</text>
+<rect x="415.5" y="366.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="436" y="384.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">01</text>
+<rect x="459.5" y="366.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="480" y="384.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">02</text>
+<rect x="503.5" y="366.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="524" y="384.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">03</text>
+<rect x="547.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="366.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="335.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="335.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="335.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="335.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="392" y="353.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">10</text>
+<rect x="415.5" y="335.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="436" y="353.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">11</text>
+<rect x="459.5" y="335.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="480" y="353.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">12</text>
+<rect x="503.5" y="335.5" width="41" height="28" rx="3" fill="var(--g3)" stroke="var(--g3S)" stroke-width="1.6"/>
+<text x="524" y="353.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g3T)" text-anchor="middle" font-weight="400" letter-spacing="0">13</text>
+<rect x="547.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="335.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="304.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="304.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="304.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="415.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="459.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="503.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="547.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="304.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="151.5" y="273.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="195.5" y="273.5" width="41" height="28" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="239.5" y="273.5" width="41" height="28" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="283.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="327.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="371.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="415.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="459.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="503.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="547.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="591.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="635.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="679.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="723.5" y="273.5" width="41" height="28" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="0.8"/>
+<rect x="367" y="579" width="182" height="68" rx="6" fill="none" stroke="var(--g0S)" stroke-width="2.4" stroke-dasharray="7 4"/>
+<text x="563" y="609" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--g0S)" text-anchor="start" font-weight="700" letter-spacing="0">group 1</text>
+<text x="563" y="625" font-size="11" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">ports 3000-3007</text>
+<rect x="367" y="517" width="182" height="68" rx="6" fill="none" stroke="var(--g1S)" stroke-width="2.4" stroke-dasharray="7 4"/>
+<text x="563" y="547" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--g1S)" text-anchor="start" font-weight="700" letter-spacing="0">group 2</text>
+<text x="563" y="563" font-size="11" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">ports 3008-3015</text>
+<rect x="367" y="393" width="182" height="68" rx="6" fill="none" stroke="var(--g2S)" stroke-width="2.4" stroke-dasharray="7 4"/>
+<text x="563" y="423" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--g2S)" text-anchor="start" font-weight="700" letter-spacing="0">group 3</text>
+<text x="563" y="439" font-size="11" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">ports 3016-3023</text>
+<rect x="367" y="331" width="182" height="68" rx="6" fill="none" stroke="var(--g3S)" stroke-width="2.4" stroke-dasharray="7 4"/>
+<text x="563" y="361" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--g3S)" text-anchor="start" font-weight="700" letter-spacing="0">group 4</text>
+<text x="563" y="377" font-size="11" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">ports 3024-3031</text>
+<text x="150" y="678" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">Cell label = (k', l'), the position of that resource element inside its group's code.</text>
+<text x="150" y="698" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">8 of the 12 subcarriers are used, as 4 pairs on even boundaries; the other 4 stay free.</text>
+<rect x="150" y="728" width="26" height="17" rx="3" fill="var(--pdcch)" stroke="var(--rule)" stroke-width="1.4"/>
+<text x="184" y="741" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">PDCCH</text>
+<rect x="247" y="728" width="26" height="17" rx="3" fill="var(--dmrs)" stroke="var(--rule)" stroke-width="1.4"/>
+<text x="281" y="741" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">DM-RS</text>
+<rect x="344" y="728" width="26" height="17" rx="3" fill="var(--data)" stroke="var(--rule)" stroke-width="1.4"/>
+<text x="378" y="741" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">data / unused</text>
+<rect x="493.8" y="728" width="26" height="17" rx="3" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.4"/>
+<text x="527.8" y="741" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">CSI-RS, one CDM group</text>
+<rect x="880" y="130" width="600" height="730" rx="12" fill="var(--panel)" stroke="var(--rule)" stroke-width="1"/>
+<text x="900" y="162" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="1.4">ONE GROUP, OPENED UP</text>
+<text x="900" y="188" font-size="17" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">Group 1 — ports 3000 to 3007</text>
+<text x="900" y="212" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">All 8 ports transmit on all 8 of these resource elements,</text>
+<text x="900" y="230" font-size="12" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">superimposed. Only the code separates them.</text>
+<text x="979" y="246" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">l' = 0</text>
+<text x="979" y="394" font-size="10.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="0.75">symbol 5</text>
+<text x="1097" y="246" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">l' = 1</text>
+<text x="1097" y="394" font-size="10.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="0.75">symbol 6</text>
+<text x="1215" y="246" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">l' = 2</text>
+<text x="1215" y="394" font-size="10.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="0.75">symbol 7</text>
+<text x="1333" y="246" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">l' = 3</text>
+<text x="1333" y="394" font-size="10.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0" opacity="0.75">symbol 8</text>
+<text x="908" y="286" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">k' = 0</text>
+<rect x="923" y="253" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="979" y="277" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r5(2n)</text>
+<text x="979" y="295" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(0,0)</text>
+<rect x="1041" y="253" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1097" y="277" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r6(2n)</text>
+<text x="1097" y="295" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(0,1)</text>
+<rect x="1159" y="253" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1215" y="277" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r7(2n)</text>
+<text x="1215" y="295" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(0,2)</text>
+<rect x="1277" y="253" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1333" y="277" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r8(2n)</text>
+<text x="1333" y="295" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(0,3)</text>
+<text x="908" y="348" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">k' = 1</text>
+<rect x="923" y="315" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="979" y="339" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r5(2n+1)</text>
+<text x="979" y="357" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(1,0)</text>
+<rect x="1041" y="315" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1097" y="339" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r6(2n+1)</text>
+<text x="1097" y="357" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(1,1)</text>
+<rect x="1159" y="315" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1215" y="339" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r7(2n+1)</text>
+<text x="1215" y="357" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(1,2)</text>
+<rect x="1277" y="315" width="112" height="56" rx="5" fill="var(--g0)" stroke="var(--g0S)" stroke-width="1.8"/>
+<text x="1333" y="339" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0T)" text-anchor="middle" font-weight="700" letter-spacing="0">r8(2n+1)</text>
+<text x="1333" y="357" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">(1,3)</text>
+<text x="900" y="420" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">subcarrier k = 1  (k'=1)  and  k = 0  (k'=0)</text>
+<text x="900" y="440" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">Eight distinct r values: r depends on the subcarrier, and</text>
+<text x="900" y="458" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">the sequence restarts each symbol because l enters c_init.</text>
+<text x="900" y="496" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="1.4">THE CODES</text>
+<text x="900" y="522" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">port s  uses  w_f row (s mod 2)  and  w_t row (s // 2)</text>
+<text x="900" y="550" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">w_f</text>
+<text x="944" y="550" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">[ +1  +1 ]        [ +1  -1 ]</text>
+<text x="1250" y="550" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">across the 2 subcarriers</text>
+<text x="900" y="574" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">w_t</text>
+<text x="944" y="574" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">[ +1 +1 +1 +1 ]   [ +1 -1 +1 -1 ]</text>
+<text x="1250" y="574" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">across the 4 symbols</text>
+<text x="944" y="598" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">[ +1 +1 -1 -1 ]   [ +1 -1 -1 +1 ]</text>
+<rect x="900" y="624" width="540" height="152" rx="8" fill="var(--band)" stroke="var(--rule)" stroke-width="1"/>
+<text x="914" y="646" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="1.1">WHY THEY SEPARATE  —  port 3004 against port 3007</text>
+<text x="914" y="674" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">3004</text>
+<text x="972" y="674" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">+1  +1  +1  +1  -1  -1  -1  -1</text>
+<text x="914" y="700" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">3007</text>
+<text x="972" y="700" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--fg)" text-anchor="start" font-weight="400" letter-spacing="0">+1  -1  -1  +1  -1  +1  +1  -1</text>
+<text x="914" y="726" font-size="12" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">prod</text>
+<text x="972" y="726" font-size="12.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">+1  -1  -1  +1  +1  -1  -1  +1</text>
+<line x1="966" y1="734" x2="1220" y2="734" stroke="var(--rule)" stroke-width="1.2"/>
+<text x="972" y="758" font-size="13" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--g0S)" text-anchor="start" font-weight="700" letter-spacing="0">sum = 0</text>
+<text x="1052" y="758" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">orthogonal — so the correlation of section 14.2</text>
+<text x="1052" y="776" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">recovers each port exactly.</text>
+<text x="900" y="814" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">This holds only while the channel is the same at all 8 resource</text>
+<text x="900" y="832" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">elements. Long delay spread or fast movement breaks it, and the</text>
+<text x="900" y="850" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">ports leak into one another.</text>
+</svg>

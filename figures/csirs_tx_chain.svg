@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1890 680" width="1890" height="680" role="img" aria-labelledby="t d">
+<title id="t">The CSI-RS transmit chain</title>
+<desc id="d">Block diagram of the CSI-RS transmit chain. A dashed box at the top left holds the part shared by all 32 ports: c-init, formed from slot, symbol and scrambling identity, feeds a Gold generator built from two shift registers, whose bit stream c of n feeds a QPSK mapper producing r of m. That sequence drops into the per-port chain below, drawn once in front of two faded copies labelled times 32 ports. The chain runs left to right: multiply by the cover code w, multiply by beta for power, giving a of k and l; resource-element mapping, into which PDCCH, DM-RS and PDSCH also feed from above; a 4096-point IFFT producing x of n; cyclic prefix insertion; a digital-to-analogue converter producing I and Q. A dashed vertical line marks the boundary between digital and analogue. After it a mixer driven by a 3.5 GHz local oscillator, then a power amplifier producing s of t. Beyond the amplifier, inside a dashed box marked analogue, two elements per port, a passive splitter sends the signal to two radiating elements, the lower one through a fixed phase shifter psi.</desc>
+
+<style>
+  :root{ --fg:#111827; --dim:#6b7280; --rule:#d1d5db; --panel:#ffffff; --band:#f3f4f6;
+         --box:#eff6ff; --boxS:#2563eb; --sig:#16a34a; --ant:#ea580c; --ctl:#c026d3; }
+  @media (prefers-color-scheme: dark){
+    :root{ --fg:#e5e7eb; --dim:#9ca3af; --rule:#374151; --panel:#0f1420; --band:#161d2b;
+           --box:#14304f; --boxS:#60a5fa; --sig:#4ade80; --ant:#fb923c; --ctl:#f0abfc; } }
+  :root[data-theme="dark"]{ --fg:#e5e7eb; --dim:#9ca3af; --rule:#374151; --panel:#0f1420;
+      --band:#161d2b; --box:#14304f; --boxS:#60a5fa; --sig:#4ade80; --ant:#fb923c; --ctl:#f0abfc; }
+  :root[data-theme="light"]{ --fg:#111827; --dim:#6b7280; --rule:#d1d5db; --panel:#ffffff;
+      --band:#f3f4f6; --box:#eff6ff; --boxS:#2563eb; --sig:#16a34a; --ant:#ea580c; --ctl:#c026d3; }
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5"
+ orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--fg)"/></marker>
+<marker id="ahd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5"
+ orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--dim)"/></marker>
+</defs>
+<rect x="0" y="0" width="1890" height="680" fill="var(--panel)"/>
+<text x="56" y="52" font-size="25" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="start" font-weight="700" letter-spacing="0">The CSI-RS transmit chain</text>
+<text x="56" y="80" font-size="13.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">seed to radiating element — one port's path</text>
+<rect x="56" y="116" width="518" height="140" rx="10" fill="none" stroke="var(--rule)" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="74" y="138" font-size="10" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="1.3">SHARED BY ALL 32 PORTS</text>
+<rect x="80" y="150" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="138" y="179" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">c_init</text>
+<text x="138" y="198" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">slot, symbol, n_ID</text>
+<line x1="196" y1="183" x2="296" y2="183" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="300" y="150" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="358" y="179" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">Gold</text>
+<text x="358" y="198" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">two LFSRs</text>
+<line x1="416" y1="183" x2="438" y2="183" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="427" y="140" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="middle" font-weight="400" letter-spacing="0">c(n)</text>
+<rect x="442" y="150" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="500" y="188" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">QPSK</text>
+<line x1="500" y1="216" x2="500" y2="375" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="508" y="299.5" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="start" font-weight="400" letter-spacing="0">r(m)</text>
+<rect x="472" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="614" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="756" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="898" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="1040" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="1182" y="349" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.19"/>
+<rect x="457" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<rect x="599" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<rect x="741" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<rect x="883" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<rect x="1025" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<rect x="1167" y="364" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8" opacity="0.37"/>
+<text x="1072" y="333" font-size="12.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="700" letter-spacing="0">× 32 ports</text>
+<rect x="442" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="500" y="408" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">× w</text>
+<text x="500" y="427" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">cover code</text>
+<line x1="558" y1="412" x2="580" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="584" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="642" y="408" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">× β</text>
+<text x="642" y="427" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">power</text>
+<line x1="700" y1="412" x2="722" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="711" y="369" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="middle" font-weight="400" letter-spacing="0">a(k,l)</text>
+<rect x="726" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="784" y="417" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">RE map</text>
+<rect x="718" y="261" width="132" height="56" rx="8" fill="var(--band)" stroke="var(--rule)" stroke-width="1.8"/>
+<text x="784" y="294" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">PDCCH · DM-RS · PDSCH</text>
+<line x1="784" y1="317" x2="784" y2="375" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#ahd)"/>
+<line x1="842" y1="412" x2="864" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="853" y="369" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="middle" font-weight="400" letter-spacing="0">grid</text>
+<rect x="868" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="926" y="408" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">IFFT</text>
+<text x="926" y="427" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">4096</text>
+<line x1="984" y1="412" x2="1006" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="995" y="369" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="middle" font-weight="400" letter-spacing="0">x[n]</text>
+<rect x="1010" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="1068" y="417" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">+ CP</text>
+<line x1="1126" y1="412" x2="1148" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1152" y="379" width="116" height="66" rx="8" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<text x="1210" y="408" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">DAC</text>
+<text x="1210" y="427" font-size="11" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">I and Q</text>
+<circle cx="1338" cy="412" r="27" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<line x1="1319" y1="393" x2="1357" y2="431" stroke="var(--boxS)" stroke-width="1.6"/>
+<line x1="1319" y1="431" x2="1357" y2="393" stroke="var(--boxS)" stroke-width="1.6"/>
+<line x1="1268" y1="412" x2="1308" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<circle cx="1338" cy="508" r="20" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
+<path d="M 1328 508 q 5 -12 10 0 t 10 0" fill="none" stroke="var(--dim)" stroke-width="1.6"/>
+<text x="1338" y="550" font-size="11" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--dim)" text-anchor="middle" font-weight="400" letter-spacing="0">3.5 GHz</text>
+<line x1="1338" y1="488" x2="1338" y2="444" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#ahd)"/>
+<path d="M 1408 382 L 1408 442 L 1462 412 Z" fill="var(--box)" stroke="var(--boxS)" stroke-width="1.8"/>
+<line x1="1367" y1="412" x2="1404" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1430" y="417" font-size="13.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">PA</text>
+<line x1="1464" y1="412" x2="1524" y2="412" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1494" y="369" font-size="10.5" font-family='ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' fill="var(--sig)" text-anchor="middle" font-weight="400" letter-spacing="0">s(t)</text>
+<circle cx="1528" cy="412" r="8" fill="var(--boxS)"/>
+<path d="M 1528 412 L 1572 412 L 1572 350" fill="none" stroke="var(--fg)" stroke-width="1.8"/>
+<path d="M 1528 412 L 1572 412 L 1572 474" fill="none" stroke="var(--fg)" stroke-width="1.8"/>
+<line x1="1572" y1="350" x2="1624" y2="350" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1628" y="452" width="52" height="44" rx="7" fill="var(--band)" stroke="var(--ctl)" stroke-width="1.8"/>
+<text x="1654" y="479" font-size="14.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--fg)" text-anchor="middle" font-weight="650" letter-spacing="0">ψ</text>
+<line x1="1572" y1="474" x2="1628" y2="474" stroke="var(--fg)" stroke-width="1.8"/>
+<line x1="1680" y1="474" x2="1724" y2="474" stroke="var(--fg)" stroke-width="1.8" marker-end="url(#ah)"/>
+<line x1="1646" y1="350" x2="1646" y2="324" stroke="var(--ant)" stroke-width="2.2"/>
+<path d="M 1633 302 L 1659 302 L 1646 324 Z" fill="var(--ant)"/>
+<path d="M 1662 288.4 A 16 16 0 0 1 1662 299.6" fill="none" stroke="var(--ant)" stroke-width="1.5" opacity="0.7"/>
+<path d="M 1672 284.9 A 26 26 0 0 1 1672 303.1" fill="none" stroke="var(--ant)" stroke-width="1.5" opacity="0.5"/>
+<line x1="1742" y1="474" x2="1742" y2="448" stroke="var(--ant)" stroke-width="2.2"/>
+<path d="M 1729 426 L 1755 426 L 1742 448 Z" fill="var(--ant)"/>
+<path d="M 1758 412.4 A 16 16 0 0 1 1758 423.6" fill="none" stroke="var(--ant)" stroke-width="1.5" opacity="0.7"/>
+<path d="M 1768 408.9 A 26 26 0 0 1 1768 427.1" fill="none" stroke="var(--ant)" stroke-width="1.5" opacity="0.5"/>
+<text x="1588" y="404" font-size="10.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">splitter</text>
+<rect x="1506" y="254" width="290" height="300" rx="10" fill="none" stroke="var(--ant)" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="1522" y="276" font-size="10" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--ant)" text-anchor="start" font-weight="700" letter-spacing="1.2">ANALOG — 2 ELEMENTS PER PORT</text>
+<line x1="1284" y1="150" x2="1284" y2="620" stroke="var(--rule)" stroke-width="1.6" stroke-dasharray="4 6"/>
+<text x="1272" y="616" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="end" font-weight="400" letter-spacing="0">digital</text>
+<text x="1296" y="616" font-size="11.5" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' fill="var(--dim)" text-anchor="start" font-weight="400" letter-spacing="0">analog</text>
+</svg>

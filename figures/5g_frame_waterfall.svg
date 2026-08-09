@@ -1,0 +1,611 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 2399" width="1900" height="2399" role="img" aria-labelledby="ttl desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="ttl">One 5G downlink transfer: every user-plane and control-plane frame, drawn at the layer that creates it</title>
+<desc id="desc">One integrated diagram. Its vertical axis is the protocol stack, not the clock, so numbered marks placed on the elements themselves give the order in time. They show that user plane and control plane interleave rather than following one another: RRC configures everything, CSI-RS and the CSI report let the scheduler choose, the packet crosses the core and waits in the DU with no slot clock, the grant is issued, and only then can RLC cut it and MAC and PHY send it, with the acknowledgement two slots later. The crossing point is RLC. The body follows one 1400-byte IP packet from a server to an app. The left column shows the protocol data unit at each layer of the network as a bar of labelled header segments; the right column shows the phone undoing each step in reverse; dashed lines between the columns mark the peer relationships and say what dies at each one. The UPF wraps the packet in outer IP, UDP, GTP-U with a TEID and a PDU Session Container carrying the QFI, for the N3 hop only. The CU SDAP adds a 1-byte header. The CU PDCP adds a 3-byte header, compresses with ROHC and ciphers everything after it with NEA2, optionally appending a 4-byte MAC-I. F1-U wraps that again for the hop to the DU. The DU RLC adds a 3 to 5 byte header to one segment. The DU MAC prefixes each piece with a subheader and adds a timing advance control element and padding, giving one transport block of 167976 bits or 20997 bytes computed per TS 38.214. The DU high-PHY runs the DL-SCH chain of TS 38.212 clause 7.2: a 24-bit CRC, 20 code blocks, LDPC base graph 1 at lifting size 384, rate matching at redundancy version 0 to 279552 bits, scrambling, 16-QAM giving 69888 symbols on 2 layers at MCS 15 and code rate 616 over 1024, and mapping to 34944 resource elements per layer. eCPRI carries frequency-domain IQ to the RU, which applies the beamforming weights, takes a 4096-point IFFT, adds a cyclic prefix of 288 samples (352 on the first symbol of each slot) and transmits 100 MHz at 3.5 GHz from 64 elements. The payload keeps one colour in every bar, so it is visibly the only thing that crosses the whole path. Control frames are not a separate section: each is drawn inside the row of the layer that creates it, in a shaded band. Those bands appear at RLC, MAC and PHY and nowhere higher, which is the point - in this phase no control frame is born above MAC. At RLC, the phone sends the RLC STATUS PDU with ACK_SN, NACK_SN, SOstart and SOend. At MAC, the network sends the grant, DCI format 1_1, field by field: frequency assignment, time assignment and K0, MCS, NDI, redundancy version, HARQ process id, ports and layers, TCI, K1, PUCCH resource indicator, TPC and a 24-bit CRC masked with the C-RNTI, Polar coded to 512 and rate matched to 864 bits of QPSK filling the 432 data resource elements of 8 CCEs, found by blind decoding about 44 candidates; and the phone answers with a one-bit HARQ acknowledgement on PUCCH format 1, a length-12 low-PAPR sequence BPSK modulated under an orthogonal cover code, with a NACK bringing redundancy version 2. At PHY, the network sends CSI-RS, which is not a frame at all but a known sequence with no header and no CRC, and the phone answers with the two-part UCI CSI report on PUCCH format 3 carrying CRI, RI, CQI and the Type-II PMI. A footer shows the uplink mirror: scheduling request, buffer status report, DCI format 0_1 and PUSCH K2 slots later, which in FDD runs on the other carrier at the same time.</desc>
+<style>
+    :root{
+      --panel:#ffffff; --ink:#16202b; --muted:#5a6875; --line:#c2ccd7; --eyebrow:#5f7285;
+      --pay:#0d9488;  --pay-f:#d3ede9;
+      --sdap:#7c3aed; --sdap-f:#e8e0fb;
+      --pdcp:#e11d48; --pdcp-f:#f8d9e0;
+      --rlc:#b9740a;  --rlc-f:#f6e6c8;
+      --mac:#2563eb;  --mac-f:#dbe6fd;
+      --phy:#0e7490;  --phy-f:#d5eaf2;
+      --ctl:#c026d3;  --ctl-f:#fae0fb;
+      --wrap:#64748b; --wrap-f:#e9edf2;
+      --pad:#94a3b8;  --pad-f:#f0f3f6;
+      --band:#f5f8fa; --ctlband:#fdf4fe;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --panel:#121b24; --ink:#e6edf4; --muted:#93a3b2; --line:#28353f; --eyebrow:#8ba0b3;
+        --pay:#2dd4bf;  --pay-f:#0f3a35;
+        --sdap:#a78bfa; --sdap-f:#241a44;
+        --pdcp:#fb7185; --pdcp-f:#3d1723;
+        --rlc:#fbbf24;  --rlc-f:#3a2f12;
+        --mac:#7ea6ff;  --mac-f:#17233f;
+        --phy:#38bdf8;  --phy-f:#0c2c3a;
+        --ctl:#f0abfc;  --ctl-f:#3a1240;
+        --wrap:#94a3b8; --wrap-f:#222c36;
+        --pad:#64748b;  --pad-f:#1b242d;
+        --band:#161f28; --ctlband:#1e1226;
+      }
+    }
+    :root[data-theme="dark"]{
+      --panel:#121b24; --ink:#e6edf4; --muted:#93a3b2; --line:#28353f; --eyebrow:#8ba0b3;
+      --pay:#2dd4bf;  --pay-f:#0f3a35;
+      --sdap:#a78bfa; --sdap-f:#241a44;
+      --pdcp:#fb7185; --pdcp-f:#3d1723;
+      --rlc:#fbbf24;  --rlc-f:#3a2f12;
+      --mac:#7ea6ff;  --mac-f:#17233f;
+      --phy:#38bdf8;  --phy-f:#0c2c3a;
+      --ctl:#f0abfc;  --ctl-f:#3a1240;
+      --wrap:#94a3b8; --wrap-f:#222c36;
+      --pad:#64748b;  --pad-f:#1b242d;
+      --band:#161f28; --ctlband:#1e1226;
+    }
+    text{fill:var(--ink)}
+    .dim{font-family:ui-monospace,Menlo,Consolas,monospace;fill:var(--muted)}
+    .lane{font-family:ui-monospace,Menlo,Consolas,monospace;fill:var(--eyebrow);font-weight:600}
+  </style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)"/></marker><marker id="ahw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--wrap)"/></marker></defs>
+<rect x="0" y="0" width="1900" height="2399" fill="var(--panel)"/>
+<text x="28" y="40" text-anchor="start" font-size="21px" font-weight="750">Figure F-9 — one packet, every frame, both planes</text>
+<text x="28" y="63" text-anchor="start" font-size="11.5px" class="dim">one 1400-byte IP packet  ·  100 MHz at 30 kHz  ·  273 RBs  ·  64 elements at 3.5 GHz  ·  16-QAM  ·  2 layers  ·  one 0.5 ms slot</text>
+<text x="28" y="92" text-anchor="start" font-size="10.5px" class="lane" letter-spacing="0.4">Read the layers downward, but read TIME by the numbered marks: the vertical axis is the protocol stack, not the clock. User plane and control plane interleave, and they cross at RLC.</text>
+<text x="28" y="138" text-anchor="start" font-size="10.5px" class="lane" letter-spacing="1.4">WHEN</text>
+<rect x="150" y="112" width="190" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="245" y="129" text-anchor="middle" font-size="11.5px" font-weight="650">slot n − 4</text>
+<text x="245" y="143" text-anchor="middle" font-size="9.5px" class="dim">CSI-RS, on its own period</text>
+<text x="362" y="140" text-anchor="middle" font-size="16px" class="dim">…</text>
+<rect x="386" y="112" width="1120" height="44" rx="4" fill="var(--band)" stroke="var(--ctl)" stroke-width="1.4"/>
+<rect x="392" y="128" width="76.1429" height="22" rx="2" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1"/>
+<text x="430.071" y="143" text-anchor="middle" font-size="9px" class="dim">0</text>
+<rect x="471.143" y="128" width="76.1429" height="22" rx="2" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1"/>
+<text x="509.214" y="143" text-anchor="middle" font-size="9px" class="dim">1</text>
+<rect x="550.286" y="128" width="76.1429" height="22" rx="2" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1"/>
+<text x="588.357" y="143" text-anchor="middle" font-size="9px" class="dim">2</text>
+<rect x="629.429" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="667.5" y="143" text-anchor="middle" font-size="9px" class="dim">3</text>
+<rect x="708.571" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="746.643" y="143" text-anchor="middle" font-size="9px" class="dim">4</text>
+<rect x="787.714" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="825.786" y="143" text-anchor="middle" font-size="9px" class="dim">5</text>
+<rect x="866.857" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="904.929" y="143" text-anchor="middle" font-size="9px" class="dim">6</text>
+<rect x="946" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="984.071" y="143" text-anchor="middle" font-size="9px" class="dim">7</text>
+<rect x="1025.14" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1063.21" y="143" text-anchor="middle" font-size="9px" class="dim">8</text>
+<rect x="1104.29" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1142.36" y="143" text-anchor="middle" font-size="9px" class="dim">9</text>
+<rect x="1183.43" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1221.5" y="143" text-anchor="middle" font-size="9px" class="dim">10</text>
+<rect x="1262.57" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1300.64" y="143" text-anchor="middle" font-size="9px" class="dim">11</text>
+<rect x="1341.71" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1379.79" y="143" text-anchor="middle" font-size="9px" class="dim">12</text>
+<rect x="1420.86" y="128" width="76.1429" height="22" rx="2" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1"/>
+<text x="1458.93" y="143" text-anchor="middle" font-size="9px" class="dim">13</text>
+<text x="394" y="124" text-anchor="start" font-size="10.5px" font-weight="700">slot n — 14 OFDM symbols</text>
+<text x="1498" y="124" text-anchor="end" font-size="9.8px" class="dim">0–1 PDCCH in the CORESET  ·  2 DM-RS  ·  3–13 PDSCH  ·  K0 = 0, the data rides in the grant&#x27;s own slot</text>
+<rect x="1534" y="112" width="190" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1629" y="129" text-anchor="middle" font-size="11.5px" font-weight="650">slot n + 2</text>
+<text x="1629" y="143" text-anchor="middle" font-size="9.5px" class="dim">PUCCH: ACK or NACK</text>
+<path d="M 1466 168 L 1629 168" fill="none" stroke="var(--ctl)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="150" y="184" text-anchor="start" font-size="10px" class="dim">K1 = 2, because the standard budgets N1 = 10 OFDM symbols (about 360 µs at 30 kHz) just to demodulate and decode</text>
+<circle cx="36" cy="236" r="10.5" fill="var(--ctl)"/>
+<text x="36" y="240" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">1</text>
+<text x="56" y="232" text-anchor="start" font-size="9.5px" class="lane" letter-spacing="1.2">BEFORE ANY</text>
+<text x="56" y="245" text-anchor="start" font-size="9.5px" class="lane" letter-spacing="1.2">OF IT: RRC</text>
+<text x="56" y="259" text-anchor="start" font-size="9px" class="dim">minutes earlier</text>
+<rect x="150" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="284" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">security</text>
+<text x="284" y="245" text-anchor="middle" font-size="9.5px" class="dim">K-gNB → K-UPenc + K-UPint · NEA2</text>
+<rect x="430" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="564" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">the bearer</text>
+<text x="564" y="245" text-anchor="middle" font-size="9.5px" class="dim">DRB 1 · SDAP hdr on · SN 18 b · RLC AM · LCID 4</text>
+<rect x="710" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="844" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">where to look</text>
+<text x="844" y="245" text-anchor="middle" font-size="9.5px" class="dim">CORESET + search space</text>
+<rect x="990" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1124" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">what to report</text>
+<text x="1124" y="245" text-anchor="middle" font-size="9.5px" class="dim">CSI report config · CSI-RS, 32 ports</text>
+<rect x="1270" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1404" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">where to answer</text>
+<text x="1404" y="245" text-anchor="middle" font-size="9.5px" class="dim">PUCCH resource sets</text>
+<rect x="1550" y="214" width="268" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1684" y="231" text-anchor="middle" font-size="11.5px" font-weight="650">how many in flight</text>
+<text x="1684" y="245" text-anchor="middle" font-size="9.5px" class="dim">16 HARQ processes</text>
+<text x="150" y="276" text-anchor="start" font-size="10.2px" class="dim">one RRCReconfiguration installs all of it on the phone · changing any of it costs another one, which is why none of it can be per-slot</text>
+<path d="M 28 302 L 1872 302" fill="none" stroke="var(--line)" stroke-width="1.2"/>
+<text x="28" y="324" text-anchor="start" font-size="15px" font-weight="750">ONE PACKET, LAYER BY LAYER</text>
+<text x="500" y="324" text-anchor="middle" font-size="11px" class="lane" letter-spacing="2">THE NETWORK BUILDS IT</text>
+<text x="960" y="324" text-anchor="middle" font-size="11px" class="lane" letter-spacing="2">WHAT DIES HERE</text>
+<text x="1420" y="324" text-anchor="middle" font-size="11px" class="lane" letter-spacing="2">THE PHONE TAKES IT APART</text>
+<text x="182" y="361" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">SOURCE</text>
+<text x="182" y="379" text-anchor="end" font-size="14px" font-weight="700">the server</text>
+<text x="182" y="395" text-anchor="end" font-size="10px" class="dim">writes the packet</text>
+<text x="1738" y="361" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">DESTINATION</text>
+<text x="1738" y="379" text-anchor="start" font-size="14px" font-weight="700">the app</text>
+<text x="1738" y="395" text-anchor="start" font-size="10px" class="dim">reads the packet</text>
+<rect x="200" y="346" width="600" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="500" y="366" text-anchor="middle" font-size="12px" font-weight="650">IP packet</text>
+<text x="500" y="388" text-anchor="middle" font-size="9.5px" class="dim">1400 bytes · the payload</text>
+<rect x="1120" y="346" width="600" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="1420" y="366" text-anchor="middle" font-size="12px" font-weight="650">IP packet</text>
+<text x="1420" y="388" text-anchor="middle" font-size="9.5px" class="dim">1400 bytes · byte for byte identical</text>
+<path d="M 812 373 L 1108 373" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="851.675" y="353" width="216.65" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="371" text-anchor="middle" font-size="11.5px" font-weight="750">END TO END</text>
+<text x="960" y="387" text-anchor="middle" font-size="10px" class="dim">no box in between ever opens it</text>
+<text x="182" y="495" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">5G CORE</text>
+<text x="182" y="513" text-anchor="end" font-size="14px" font-weight="700">UPF</text>
+<text x="182" y="529" text-anchor="end" font-size="10px" class="dim">classify → QoS flow</text>
+<rect x="200" y="480" width="72.32" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="236.16" y="500" text-anchor="middle" font-size="12px" font-weight="650">outer IP</text>
+<text x="236.16" y="522" text-anchor="middle" font-size="9.5px" class="dim">20 B</text>
+<rect x="272.32" y="480" width="84.2675" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="314.454" y="500" text-anchor="middle" font-size="12px" font-weight="650">UDP</text>
+<text x="314.454" y="522" text-anchor="middle" font-size="9.5px" class="dim">8 B · :2152</text>
+<rect x="356.587" y="480" width="78.425" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="395.8" y="500" text-anchor="middle" font-size="12px" font-weight="650">GTP-U</text>
+<text x="395.8" y="522" text-anchor="middle" font-size="9.5px" class="dim">8 B · TEID</text>
+<rect x="435.012" y="480" width="95.9525" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="482.989" y="500" text-anchor="middle" font-size="12px" font-weight="650">PDU Sess.</text>
+<text x="482.989" y="522" text-anchor="middle" font-size="9.5px" class="dim">4 B · QFI+RQI</text>
+<rect x="530.965" y="480" width="269.035" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="665.483" y="500" text-anchor="middle" font-size="12px" font-weight="650">IP packet</text>
+<text x="665.483" y="522" text-anchor="middle" font-size="9.5px" class="dim">1400 B</text>
+<text x="500" y="549" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--wrap)">the QFI says which quality promise this packet was sold under · the TEID says which phone</text>
+<path d="M 812 507 L 864 507" fill="none" stroke="var(--wrap)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ahw)"/>
+<text x="876" y="493" text-anchor="start" font-size="10.5px" font-weight="700" fill="var(--wrap)">UPF → gNB CU   ( N3 )</text>
+<text x="876" y="509" text-anchor="start" font-size="9.8px" class="dim">added to cross the operator&#x27;s own</text>
+<text x="876" y="521" text-anchor="start" font-size="9.8px" class="dim">network, stripped on arrival</text>
+<text x="876" y="537" text-anchor="start" font-size="9.5px" class="lane" letter-spacing="0.8">ONE HOP — no peer on the phone</text>
+<path d="M 246 404 L 246 474" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<text x="182" y="629" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">gNB CU-UP</text>
+<text x="182" y="647" text-anchor="end" font-size="14px" font-weight="700">SDAP</text>
+<text x="182" y="663" text-anchor="end" font-size="10px" class="dim">QoS flow → DRB 1</text>
+<text x="1738" y="629" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="647" text-anchor="start" font-size="14px" font-weight="700">SDAP</text>
+<text x="1738" y="663" text-anchor="start" font-size="10px" class="dim">strip · reflective QoS</text>
+<rect x="200" y="614" width="119.323" height="54" rx="4" fill="var(--sdap-f)" stroke="var(--sdap)" stroke-width="1.4"/>
+<text x="259.661" y="634" text-anchor="middle" font-size="12px" font-weight="650">SDAP</text>
+<text x="259.661" y="656" text-anchor="middle" font-size="9.5px" class="dim">1 B · RDI RQI QFI</text>
+<rect x="319.322" y="614" width="480.678" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="559.661" y="634" text-anchor="middle" font-size="12px" font-weight="650">IP packet</text>
+<text x="559.661" y="656" text-anchor="middle" font-size="9.5px" class="dim">1400 B</text>
+<rect x="1120" y="614" width="119.323" height="54" rx="4" fill="var(--sdap-f)" stroke="var(--sdap)" stroke-width="1.4"/>
+<text x="1179.66" y="634" text-anchor="middle" font-size="12px" font-weight="650">SDAP</text>
+<text x="1179.66" y="656" text-anchor="middle" font-size="9.5px" class="dim">1 B · RDI RQI QFI</text>
+<rect x="1239.32" y="614" width="480.678" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="1479.66" y="634" text-anchor="middle" font-size="12px" font-weight="650">IP packet</text>
+<text x="1479.66" y="656" text-anchor="middle" font-size="9.5px" class="dim">1400 B</text>
+<text x="500" y="683" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--sdap)">one byte, and the whole reason a video call does not queue behind a download</text>
+<text x="1420" y="683" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--sdap)">if RQI was set, the phone installs the matching uplink rule by itself</text>
+<path d="M 812 641 L 1108 641" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="7 5"/>
+<rect x="857.825" y="621" width="204.35" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="639" text-anchor="middle" font-size="11.5px" font-weight="650">THE SDAP HEADER DIES HERE</text>
+<text x="960" y="655" text-anchor="middle" font-size="10px" class="dim">the QFI never reaches the app</text>
+<path d="M 246 538 L 246 608" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 608 L 1166 404" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<text x="182" y="763" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">gNB CU-UP</text>
+<text x="182" y="781" text-anchor="end" font-size="14px" font-weight="700">PDCP</text>
+<text x="182" y="797" text-anchor="end" font-size="10px" class="dim">ROHC · number · cipher</text>
+<text x="1738" y="763" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="781" text-anchor="start" font-size="14px" font-weight="700">PDCP</text>
+<text x="1738" y="797" text-anchor="start" font-size="10px" class="dim">decipher · reorder</text>
+<rect x="200" y="748" width="142.692" height="54" rx="4" fill="var(--pdcp-f)" stroke="var(--pdcp)" stroke-width="1.4"/>
+<text x="271.346" y="768" text-anchor="middle" font-size="12px" font-weight="650">PDCP</text>
+<text x="271.346" y="790" text-anchor="middle" font-size="9.5px" class="dim">3 B · D/C R×5 SN 18 b</text>
+<rect x="342.692" y="748" width="267.875" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="476.63" y="763" text-anchor="middle" font-size="12px" font-weight="650">ciphered { SDAP header +</text>
+<text x="476.63" y="776" text-anchor="middle" font-size="12px" font-weight="650">ROHC-compressed IP packet }</text>
+<text x="476.63" y="790" text-anchor="middle" font-size="9.5px" class="dim">NEA2 · everything after the header</text>
+<rect x="610.567" y="748" width="189.433" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="705.284" y="768" text-anchor="middle" font-size="12px" font-weight="650">MAC-I</text>
+<text x="705.284" y="790" text-anchor="middle" font-size="9.5px" class="dim">4 B · only if integrity is on</text>
+<rect x="1120" y="748" width="142.692" height="54" rx="4" fill="var(--pdcp-f)" stroke="var(--pdcp)" stroke-width="1.4"/>
+<text x="1191.35" y="768" text-anchor="middle" font-size="12px" font-weight="650">PDCP</text>
+<text x="1191.35" y="790" text-anchor="middle" font-size="9.5px" class="dim">3 B · D/C R×5 SN 18 b</text>
+<rect x="1262.69" y="748" width="267.875" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="1396.63" y="763" text-anchor="middle" font-size="12px" font-weight="650">ciphered { SDAP header +</text>
+<text x="1396.63" y="776" text-anchor="middle" font-size="12px" font-weight="650">ROHC-compressed IP packet }</text>
+<text x="1396.63" y="790" text-anchor="middle" font-size="9.5px" class="dim">NEA2 · everything after the header</text>
+<rect x="1530.57" y="748" width="189.433" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1625.28" y="768" text-anchor="middle" font-size="12px" font-weight="650">MAC-I</text>
+<text x="1625.28" y="790" text-anchor="middle" font-size="9.5px" class="dim">4 B · only if integrity is on</text>
+<text x="500" y="817" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--pdcp)">keystream from K-UPenc (from K-gNB, with K-UPint) XORed in, COUNT = HFN 14 b then SN 18 b,</text>
+<text x="500" y="829" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--pdcp)">plus BEARER and DIRECTION</text>
+<text x="1420" y="817" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--pdcp)">same COUNT rebuilt from its own hyper frame number, then reordered under t-Reordering</text>
+<path d="M 812 775 L 1108 775" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="830.15" y="755" width="259.7" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="773" text-anchor="middle" font-size="11.5px" font-weight="750">CIPHERING DIES HERE</text>
+<text x="960" y="789" text-anchor="middle" font-size="10px" class="dim">the only end-to-end secret on the path</text>
+<path d="M 246 672 L 246 742" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 742 L 1166 672" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<text x="182" y="897" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">CU → DU</text>
+<text x="182" y="915" text-anchor="end" font-size="14px" font-weight="700">F1-U</text>
+<text x="182" y="931" text-anchor="end" font-size="10px" class="dim">flow control</text>
+<rect x="200" y="882" width="78.425" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="239.213" y="902" text-anchor="middle" font-size="12px" font-weight="650">GTP-U</text>
+<text x="239.213" y="924" text-anchor="middle" font-size="9.5px" class="dim">8 B · TEID</text>
+<rect x="278.425" y="882" width="183.59" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="370.22" y="902" text-anchor="middle" font-size="12px" font-weight="650">NR-U DL USER DATA</text>
+<text x="370.22" y="924" text-anchor="middle" font-size="9.5px" class="dim">6 B · SN · discard · polling</text>
+<rect x="462.015" y="882" width="337.985" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="631.007" y="902" text-anchor="middle" font-size="12px" font-weight="650">PDCP PDU</text>
+<text x="631.007" y="924" text-anchor="middle" font-size="9.5px" class="dim">as built above</text>
+<text x="500" y="951" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--wrap)">the DU answers with DL DATA DELIVERY STATUS: buffer wanted, highest SN delivered, what was</text>
+<text x="500" y="963" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--wrap)">lost</text>
+<path d="M 812 909 L 864 909" fill="none" stroke="var(--wrap)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ahw)"/>
+<text x="876" y="895" text-anchor="start" font-size="10.5px" font-weight="700" fill="var(--wrap)">gNB CU → gNB DU   ( F1-U )</text>
+<text x="876" y="911" text-anchor="start" font-size="9.8px" class="dim">keeps the CU from flooding a DU whose</text>
+<text x="876" y="923" text-anchor="start" font-size="9.8px" class="dim">radio just slowed</text>
+<text x="876" y="939" text-anchor="start" font-size="9.5px" class="lane" letter-spacing="0.8">ONE HOP — no peer on the phone</text>
+<path d="M 246 806 L 246 876" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 188 992 L 812 992" fill="none" stroke="var(--ctl)" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="220" y="981" width="560" height="22" rx="4" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<circle cx="234" cy="992" r="10.5" fill="var(--ctl)"/>
+<text x="234" y="996" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">6</text>
+<text x="516" y="996" text-anchor="middle" font-size="10.5px" font-weight="700" fill="var(--ctl)">THE GRANT ARRIVES HERE  —  from here down, every size is dictated by it</text>
+<text x="182" y="1037" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">gNB DU</text>
+<text x="182" y="1055" text-anchor="end" font-size="14px" font-weight="700">RLC AM</text>
+<text x="182" y="1071" text-anchor="end" font-size="10px" class="dim">cut to fit the grant</text>
+<text x="1738" y="1037" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="1055" text-anchor="start" font-size="14px" font-weight="700">RLC AM</text>
+<text x="1738" y="1071" text-anchor="start" font-size="10px" class="dim">reassemble · ARQ</text>
+<rect x="200" y="1022" width="183.59" height="54" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="291.795" y="1042" text-anchor="middle" font-size="12px" font-weight="650">RLC</text>
+<text x="291.795" y="1064" text-anchor="middle" font-size="9.5px" class="dim">3–5 B · D/C P SI R×2 SN 18 b</text>
+<rect x="383.59" y="1022" width="416.41" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="591.795" y="1042" text-anchor="middle" font-size="12px" font-weight="650">one segment of the PDCP PDU</text>
+<text x="591.795" y="1064" text-anchor="middle" font-size="9.5px" class="dim">whatever the grant has room for</text>
+<rect x="1120" y="1022" width="183.59" height="54" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="1211.8" y="1042" text-anchor="middle" font-size="12px" font-weight="650">RLC</text>
+<text x="1211.8" y="1064" text-anchor="middle" font-size="9.5px" class="dim">3–5 B · D/C P SI R×2 SN 18 b</text>
+<rect x="1303.59" y="1022" width="416.41" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="1511.79" y="1042" text-anchor="middle" font-size="12px" font-weight="650">one segment of the PDCP PDU</text>
+<text x="1511.79" y="1064" text-anchor="middle" font-size="9.5px" class="dim">whatever the grant has room for</text>
+<text x="500" y="1091" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--rlc)">SI says whole SDU, first, middle or last piece · SO, 16 b, is added when it is not the first</text>
+<text x="1420" y="1091" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--rlc)">delivers only complete SDUs upward</text>
+<path d="M 812 1049 L 1108 1049" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="7 5"/>
+<rect x="857.825" y="1029" width="204.35" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="1047" text-anchor="middle" font-size="11.5px" font-weight="650">SEGMENTATION DIES HERE</text>
+<text x="960" y="1063" text-anchor="middle" font-size="10px" class="dim">SN and SO put the pieces back</text>
+<path d="M 246 940 L 246 1016" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 1016 L 1166 806" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<rect x="60" y="1118" width="1780" height="108" rx="8" fill="var(--ctlband)" stroke="var(--ctl)" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="76" y="1138" text-anchor="start" font-size="9.5px" class="lane" fill="var(--ctl)" letter-spacing="1.2">CONTROL BORN AT THIS LAYER</text>
+<circle cx="174" cy="1154" r="10.5" fill="var(--ctl)"/>
+<text x="174" y="1158" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">9</text>
+<text x="200" y="1158" text-anchor="start" font-size="11px" font-weight="750">later, and only if HARQ gave up</text>
+<text x="403.845" y="1158" text-anchor="start" font-size="11px" font-weight="700" fill="var(--ctl)">◀  UE RLC → gNB RLC   ·   RLC STATUS PDU   ·   sent by the PHONE</text>
+<rect x="200" y="1166" width="218.928" height="46" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="309.464" y="1186" text-anchor="middle" font-size="12px" font-weight="650">D/C = 0 + CPT</text>
+<text x="309.464" y="1200" text-anchor="middle" font-size="9.5px" class="dim">control PDU</text>
+<rect x="418.928" y="1166" width="394.897" height="46" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="616.376" y="1186" text-anchor="middle" font-size="12px" font-weight="650">ACK_SN</text>
+<text x="616.376" y="1200" text-anchor="middle" font-size="9.5px" class="dim">18 b · all below this arrived</text>
+<rect x="813.824" y="1166" width="137.127" height="46" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="882.388" y="1186" text-anchor="middle" font-size="12px" font-weight="650">NACK_SN</text>
+<text x="882.388" y="1200" text-anchor="middle" font-size="9.5px" class="dim">18 b</text>
+<rect x="950.951" y="1166" width="480.153" height="46" rx="4" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="1191.03" y="1186" text-anchor="middle" font-size="12px" font-weight="650">SOstart + SOend</text>
+<text x="1191.03" y="1200" text-anchor="middle" font-size="9.5px" class="dim">16 b + 16 b · only the missing bytes</text>
+<rect x="1431.1" y="1166" width="368.896" height="46" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1615.55" y="1186" text-anchor="middle" font-size="12px" font-weight="650">… more NACK_SN as needed</text>
+<text x="1615.55" y="1200" text-anchor="middle" font-size="9.5px" class="dim">as many as it takes</text>
+<text x="182" y="1271" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">gNB DU</text>
+<text x="182" y="1289" text-anchor="end" font-size="14px" font-weight="700">MAC</text>
+<text x="182" y="1305" text-anchor="end" font-size="10px" class="dim">schedule · multiplex</text>
+<text x="1738" y="1271" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="1289" text-anchor="start" font-size="14px" font-weight="700">MAC</text>
+<text x="1738" y="1305" text-anchor="start" font-size="10px" class="dim">split by LCID</text>
+<rect x="200" y="1256" width="95.9525" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="247.976" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="247.976" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B · LCID 61</text>
+<rect x="295.952" y="1256" width="52.7" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="322.303" y="1276" text-anchor="middle" font-size="12px" font-weight="650">TA CE</text>
+<text x="322.303" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B</text>
+<rect x="348.652" y="1256" width="113.48" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="405.392" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="405.392" y="1298" text-anchor="middle" font-size="9.5px" class="dim">2 B · LCID 4 + L</text>
+<rect x="462.132" y="1256" width="176.135" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="550.2" y="1276" text-anchor="middle" font-size="12px" font-weight="650">the RLC PDU</text>
+<text x="550.2" y="1298" text-anchor="middle" font-size="9.5px" class="dim">the only user data in the block</text>
+<rect x="638.267" y="1256" width="95.9525" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="686.244" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="686.244" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B · LCID 63</text>
+<rect x="734.22" y="1256" width="65.78" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="767.11" y="1276" text-anchor="middle" font-size="12px" font-weight="650">padding</text>
+<text x="767.11" y="1298" text-anchor="middle" font-size="9.5px" class="dim">—</text>
+<rect x="1120" y="1256" width="95.9525" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="1167.98" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="1167.98" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B · LCID 61</text>
+<rect x="1215.95" y="1256" width="52.7" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1242.3" y="1276" text-anchor="middle" font-size="12px" font-weight="650">TA CE</text>
+<text x="1242.3" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B</text>
+<rect x="1268.65" y="1256" width="113.48" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="1325.39" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="1325.39" y="1298" text-anchor="middle" font-size="9.5px" class="dim">2 B · LCID 4 + L</text>
+<rect x="1382.13" y="1256" width="176.135" height="54" rx="4" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="1470.2" y="1276" text-anchor="middle" font-size="12px" font-weight="650">the RLC PDU</text>
+<text x="1470.2" y="1298" text-anchor="middle" font-size="9.5px" class="dim">the only user data in the block</text>
+<rect x="1558.27" y="1256" width="95.9525" height="54" rx="4" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="1606.24" y="1276" text-anchor="middle" font-size="12px" font-weight="650">sub-hdr</text>
+<text x="1606.24" y="1298" text-anchor="middle" font-size="9.5px" class="dim">1 B · LCID 63</text>
+<rect x="1654.22" y="1256" width="65.78" height="54" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1687.11" y="1276" text-anchor="middle" font-size="12px" font-weight="650">padding</text>
+<text x="1687.11" y="1298" text-anchor="middle" font-size="9.5px" class="dim">—</text>
+<path d="M 200 1318 L 800 1318" fill="none" stroke="var(--mac)" stroke-width="1.6"/>
+<text x="500" y="1335" text-anchor="middle" font-size="11px" font-weight="700" fill="var(--mac)">=  ONE TRANSPORT BLOCK  ·  167 976 bits = 20 997 bytes  ·  sized per TS 38.214</text>
+<path d="M 1120 1318 L 1720 1318" fill="none" stroke="var(--mac)" stroke-width="1.6"/>
+<text x="1420" y="1335" text-anchor="middle" font-size="11px" font-weight="700" fill="var(--mac)">=  ONE TRANSPORT BLOCK  ·  167 976 bits = 20 997 bytes  ·  sized per TS 38.214</text>
+<path d="M 812 1283 L 1108 1283" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="7 5"/>
+<rect x="845.525" y="1263" width="228.95" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="1281" text-anchor="middle" font-size="11.5px" font-weight="650">SUBHEADERS AND CEs DIE HERE</text>
+<text x="960" y="1297" text-anchor="middle" font-size="10px" class="dim">MAC eats its own control elements</text>
+<path d="M 246 1080 L 246 1112" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 246 1232 L 246 1250" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 1250 L 1166 1232" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 1166 1112 L 1166 1080" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<rect x="60" y="1352" width="1780" height="274" rx="8" fill="var(--ctlband)" stroke="var(--ctl)" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="76" y="1372" text-anchor="start" font-size="9.5px" class="lane" fill="var(--ctl)" letter-spacing="1.2">CONTROL BORN AT THIS LAYER</text>
+<circle cx="174" cy="1388" r="10.5" fill="var(--ctl)"/>
+<text x="174" y="1392" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">5</text>
+<text x="200" y="1392" text-anchor="start" font-size="11px" font-weight="750">slot n</text>
+<text x="253.97" y="1392" text-anchor="start" font-size="11px" font-weight="700" fill="var(--ctl)">▶  gNB MAC → UE PHY   ·   the grant — DCI format 1_1 on PDCCH   ·   sent by the NETWORK</text>
+<rect x="200" y="1400" width="184.483" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="292.242" y="1420" text-anchor="middle" font-size="12px" font-weight="650">freq assign</text>
+<text x="292.242" y="1434" text-anchor="middle" font-size="9.5px" class="dim">~16 b</text>
+<rect x="384.483" y="1400" width="184.483" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="476.725" y="1420" text-anchor="middle" font-size="12px" font-weight="650">time assign</text>
+<text x="476.725" y="1434" text-anchor="middle" font-size="9.5px" class="dim">0–4 b · K0</text>
+<rect x="568.966" y="1400" width="79.4999" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="608.716" y="1420" text-anchor="middle" font-size="12px" font-weight="650">MCS</text>
+<text x="608.716" y="1434" text-anchor="middle" font-size="9.5px" class="dim">5 b</text>
+<rect x="648.466" y="1400" width="79.4999" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="688.216" y="1420" text-anchor="middle" font-size="12px" font-weight="650">NDI</text>
+<text x="688.216" y="1434" text-anchor="middle" font-size="9.5px" class="dim">1 b</text>
+<rect x="727.966" y="1400" width="75.3011" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="765.616" y="1420" text-anchor="middle" font-size="12px" font-weight="650">RV</text>
+<text x="765.616" y="1434" text-anchor="middle" font-size="9.5px" class="dim">2 b</text>
+<rect x="803.267" y="1400" width="131.991" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="869.263" y="1420" text-anchor="middle" font-size="12px" font-weight="650">HARQ id</text>
+<text x="869.263" y="1434" text-anchor="middle" font-size="9.5px" class="dim">4 b</text>
+<rect x="935.258" y="1400" width="223.852" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1047.18" y="1420" text-anchor="middle" font-size="12px" font-weight="650">ports + layers</text>
+<text x="1047.18" y="1434" text-anchor="middle" font-size="9.5px" class="dim">4–6 b</text>
+<rect x="1159.11" y="1400" width="98.7478" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1208.48" y="1420" text-anchor="middle" font-size="12px" font-weight="650">TCI</text>
+<text x="1208.48" y="1434" text-anchor="middle" font-size="9.5px" class="dim">0–3 b</text>
+<rect x="1257.86" y="1400" width="98.7478" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1307.23" y="1420" text-anchor="middle" font-size="12px" font-weight="650">K1</text>
+<text x="1307.23" y="1434" text-anchor="middle" font-size="9.5px" class="dim">0–3 b</text>
+<rect x="1356.61" y="1400" width="171.36" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1442.29" y="1420" text-anchor="middle" font-size="12px" font-weight="650">PUCCH res.</text>
+<text x="1442.29" y="1434" text-anchor="middle" font-size="9.5px" class="dim">3 b</text>
+<rect x="1527.97" y="1400" width="79.4999" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1567.72" y="1420" text-anchor="middle" font-size="12px" font-weight="650">TPC</text>
+<text x="1567.72" y="1434" text-anchor="middle" font-size="9.5px" class="dim">2 b</text>
+<rect x="1607.47" y="1400" width="192.534" height="46" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1703.73" y="1420" text-anchor="middle" font-size="12px" font-weight="650">CRC</text>
+<text x="1703.73" y="1434" text-anchor="middle" font-size="9.5px" class="dim">24 b ⊕ C-RNTI</text>
+<text x="1000" y="1461" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--ctl)">the C-RNTI is never a field — it is masked onto the CRC, so only the right phone gets a checksum that passes · NDI toggling is how the phone knows to clear its soft buffer instead of combining into it</text>
+<rect x="240" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="362.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">Polar encode</text>
+<text x="362.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">N = 512</text>
+<rect x="497" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="619.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">rate match</text>
+<text x="619.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">864 bits</text>
+<rect x="754" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="876.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">QPSK</text>
+<text x="876.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">432 symbols</text>
+<rect x="1011" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1133.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">8 CCEs</text>
+<text x="1133.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">aggregation level 8</text>
+<rect x="1268" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1390.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">in the CORESET</text>
+<text x="1390.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">+ PDCCH DM-RS</text>
+<rect x="1525" y="1476" width="245" height="40" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1647.5" y="1493" text-anchor="middle" font-size="11.5px" font-weight="650">blind decoding</text>
+<text x="1647.5" y="1507" text-anchor="middle" font-size="9.5px" class="dim">~44 candidates tried</text>
+<circle cx="174" cy="1530" r="10.5" fill="var(--ctl)"/>
+<text x="174" y="1534" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">8</text>
+<text x="200" y="1534" text-anchor="start" font-size="11px" font-weight="750">slot n + 2</text>
+<text x="277.95" y="1534" text-anchor="start" font-size="11px" font-weight="700" fill="var(--ctl)">◀  UE MAC → gNB MAC   ·   the answer — PUCCH format 1   ·   sent by the PHONE</text>
+<rect x="200" y="1542" width="470" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="435" y="1562" text-anchor="middle" font-size="12px" font-weight="650">HARQ-ACK</text>
+<text x="435" y="1576" text-anchor="middle" font-size="9.5px" class="dim">1 bit · for HARQ process 3 · no CRC</text>
+<rect x="700" y="1544" width="265" height="42" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="832.5" y="1561" text-anchor="middle" font-size="11.5px" font-weight="650">length-12 sequence</text>
+<text x="832.5" y="1575" text-anchor="middle" font-size="9.5px" class="dim">low-PAPR base sequence</text>
+<rect x="977" y="1544" width="265" height="42" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1109.5" y="1561" text-anchor="middle" font-size="11.5px" font-weight="650">BPSK</text>
+<text x="1109.5" y="1575" text-anchor="middle" font-size="9.5px" class="dim">the bit modulates it</text>
+<rect x="1254" y="1544" width="265" height="42" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1386.5" y="1561" text-anchor="middle" font-size="11.5px" font-weight="650">orthogonal cover code</text>
+<text x="1386.5" y="1575" text-anchor="middle" font-size="9.5px" class="dim">over up to 14 symbols</text>
+<rect x="1531" y="1544" width="265" height="42" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1663.5" y="1561" text-anchor="middle" font-size="11.5px" font-weight="650">NACK → RV 2</text>
+<text x="1663.5" y="1575" text-anchor="middle" font-size="9.5px" class="dim">new parity, NDI unchanged</text>
+<text x="1000" y="1605" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--ctl)">the running ACK-to-NACK ratio also drives link adaptation, the slowest loop of the three: it nudges the MCS until about 10 percent of first transmissions fail, the operating point the whole HARQ design assumes</text>
+<text x="182" y="1671" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">gNB DU</text>
+<text x="182" y="1689" text-anchor="end" font-size="14px" font-weight="700">high-PHY</text>
+<text x="182" y="1705" text-anchor="end" font-size="10px" class="dim">DL-SCH · 38.212 §7.2</text>
+<text x="1738" y="1671" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="1689" text-anchor="start" font-size="14px" font-weight="700">PHY</text>
+<text x="1738" y="1705" text-anchor="start" font-size="10px" class="dim">the same, backwards</text>
+<rect x="200" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="270.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">+ CRC 24</text>
+<text x="270.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">168 000 b</text>
+<rect x="353" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="423.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">20 code blocks</text>
+<text x="423.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">8400 b + CRC 24</text>
+<rect x="506" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="576.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">LDPC BG 1</text>
+<text x="576.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">lifting 384</text>
+<rect x="659" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="729.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">rate match</text>
+<text x="729.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">RV 0 → 279 552 b</text>
+<rect x="200" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="270.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">scramble</text>
+<text x="270.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">C-RNTI + cell id</text>
+<rect x="353" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="423.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">16-QAM</text>
+<text x="423.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">69 888 symbols</text>
+<rect x="506" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="576.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">2 layers</text>
+<text x="576.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">MCS 15 · 616/1024</text>
+<rect x="659" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="729.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">map to REs</text>
+<text x="729.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">34 944 RE / layer</text>
+<rect x="1120" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1190.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">de-map REs</text>
+<text x="1190.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">the granted ones</text>
+<rect x="1273" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1343.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">channel est.</text>
+<text x="1343.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">from DM-RS</text>
+<rect x="1426" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1496.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">MMSE equalize</text>
+<text x="1496.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">per RE per layer</text>
+<rect x="1579" y="1656" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1649.5" y="1673" text-anchor="middle" font-size="11.5px" font-weight="650">soft demod</text>
+<text x="1649.5" y="1687" text-anchor="middle" font-size="9.5px" class="dim">4 LLRs per RE</text>
+<rect x="1120" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1190.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">descramble</text>
+<text x="1190.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">same c-init</text>
+<rect x="1273" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1343.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">HARQ combine</text>
+<text x="1343.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">soft buffer 3</text>
+<rect x="1426" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1496.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">LDPC decode</text>
+<text x="1496.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">20 blocks</text>
+<rect x="1579" y="1708" width="141" height="42" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1649.5" y="1725" text-anchor="middle" font-size="11.5px" font-weight="650">CRC check</text>
+<text x="1649.5" y="1739" text-anchor="middle" font-size="9.5px" class="dim">pass or fail</text>
+<path d="M 812 1703 L 1108 1703" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="7 5"/>
+<rect x="856.121" y="1683" width="207.758" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="1701" text-anchor="middle" font-size="11.5px" font-weight="650">THE TRANSPORT BLOCK DIES HERE</text>
+<text x="960" y="1717" text-anchor="middle" font-size="10px" class="dim">above PHY it does not exist</text>
+<path d="M 246 1342 L 246 1346" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 246 1632 L 246 1650" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 1650 L 1166 1632" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 1166 1346 L 1166 1342" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<rect x="60" y="1780" width="1780" height="196" rx="8" fill="var(--ctlband)" stroke="var(--ctl)" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="76" y="1800" text-anchor="start" font-size="9.5px" class="lane" fill="var(--ctl)" letter-spacing="1.2">CONTROL BORN AT THIS LAYER</text>
+<circle cx="174" cy="1816" r="10.5" fill="var(--ctl)"/>
+<text x="174" y="1820" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">2</text>
+<text x="200" y="1820" text-anchor="start" font-size="11px" font-weight="750">slot n − 4, before the packet even arrives</text>
+<text x="469.79" y="1820" text-anchor="start" font-size="11px" font-weight="700" fill="var(--ctl)">▶  gNB PHY → UE PHY   ·   CSI-RS   ·   sent by the NETWORK</text>
+<rect x="200" y="1828" width="1600" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1000" y="1848" text-anchor="middle" font-size="12px" font-weight="650">a known QPSK sequence from a configured scrambling identity, on up to 32 ports</text>
+<text x="1000" y="1862" text-anchor="middle" font-size="9.5px" class="dim">NOT A FRAME — no header, no CRC, and it carries no information bits at all</text>
+<circle cx="174" cy="1890" r="10.5" fill="var(--ctl)"/>
+<text x="174" y="1894" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">3</text>
+<text x="200" y="1894" text-anchor="start" font-size="11px" font-weight="750">slot n − 4</text>
+<text x="277.95" y="1894" text-anchor="start" font-size="11px" font-weight="700" fill="var(--ctl)">◀  UE PHY → gNB MAC   ·   the report — UCI on PUCCH format 3   ·   sent by the PHONE</text>
+<rect x="200" y="1902" width="778.315" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="589.158" y="1922" text-anchor="middle" font-size="12px" font-weight="650">part 1 — CRI + RI + wideband CQI + number of non-zero coefficients</text>
+<text x="589.158" y="1936" text-anchor="middle" font-size="9.5px" class="dim">fixed length, so it can always be decoded first</text>
+<rect x="978.315" y="1902" width="778.315" height="46" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1367.47" y="1922" text-anchor="middle" font-size="12px" font-weight="650">part 2 — the Type-II PMI</text>
+<text x="1367.47" y="1936" text-anchor="middle" font-size="9.5px" class="dim">length announced by part 1</text>
+<rect x="1756.63" y="1902" width="43.37" height="46" rx="4" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="1778.32" y="1922" text-anchor="middle" font-size="12px" font-weight="650">CRC</text>
+<text x="1778.32" y="1936" text-anchor="middle" font-size="9.5px" class="dim">11 b</text>
+<text x="1000" y="1963" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--ctl)">Polar coded · a large report rides on PUSCH instead, because it does not fit on PUCCH · THIS IS WHAT THE THESIS REPLACES: a learned codeword in place of the PMI, decoded back into W(f) at the gNB</text>
+<text x="182" y="2021" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">DU → RU</text>
+<text x="182" y="2039" text-anchor="end" font-size="14px" font-weight="700">eCPRI</text>
+<text x="182" y="2055" text-anchor="end" font-size="10px" class="dim">O-RAN 7.2x · cat. B</text>
+<rect x="200" y="2006" width="52.7" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="226.35" y="2026" text-anchor="middle" font-size="12px" font-weight="650">eCPRI</text>
+<text x="226.35" y="2048" text-anchor="middle" font-size="9.5px" class="dim">hdr</text>
+<rect x="252.7" y="2006" width="148.535" height="54" rx="4" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="326.967" y="2026" text-anchor="middle" font-size="12px" font-weight="650">C-plane section</text>
+<text x="326.967" y="2048" text-anchor="middle" font-size="9.5px" class="dim">which REs · which beam</text>
+<rect x="401.235" y="2006" width="398.765" height="54" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="600.618" y="2026" text-anchor="middle" font-size="12px" font-weight="650">U-plane — frequency-domain IQ, 2 layers</text>
+<text x="600.618" y="2048" text-anchor="middle" font-size="9.5px" class="dim">block floating point</text>
+<text x="500" y="2075" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--wrap)">2 layers x 3276 subcarriers x 14 symbols x 2000 slots/s x 18 b = 3.3 Gbit/s · 64 precoded</text>
+<text x="500" y="2087" text-anchor="middle" font-size="10.2px" class="dim" fill="var(--wrap)">ports would be 106</text>
+<path d="M 812 2033 L 864 2033" fill="none" stroke="var(--wrap)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ahw)"/>
+<text x="876" y="2019" text-anchor="start" font-size="10.5px" font-weight="700" fill="var(--wrap)">gNB DU → RU   ( fronthaul )</text>
+<text x="876" y="2035" text-anchor="start" font-size="9.8px" class="dim">the C-plane must arrive before the</text>
+<text x="876" y="2047" text-anchor="start" font-size="9.8px" class="dim">samples it describes</text>
+<text x="876" y="2063" text-anchor="start" font-size="9.5px" class="lane" letter-spacing="0.8">ONE HOP — no peer on the phone</text>
+<path d="M 246 1754 L 246 1774" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 246 1982 L 246 2000" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<text x="182" y="2155" text-anchor="end" font-size="10px" class="lane" letter-spacing="1.2">RU</text>
+<text x="182" y="2173" text-anchor="end" font-size="14px" font-weight="700">low-PHY + RF</text>
+<text x="182" y="2189" text-anchor="end" font-size="10px" class="dim">top of the mast</text>
+<text x="1738" y="2155" text-anchor="start" font-size="10px" class="lane" letter-spacing="1.2">UE</text>
+<text x="1738" y="2173" text-anchor="start" font-size="14px" font-weight="700">RF front end</text>
+<text x="1738" y="2189" text-anchor="start" font-size="10px" class="dim">the antenna</text>
+<rect x="200" y="2140" width="600" height="54" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="500" y="2157" text-anchor="middle" font-size="11.5px" font-weight="650">apply W(f) · IFFT 4096 · CP 288 samples (352 on symbol 0) · DAC 122.88 MHz</text>
+<text x="500" y="2171" text-anchor="middle" font-size="9.5px" class="dim">the precoder is applied here, not in the DU</text>
+<rect x="1120" y="2140" width="600" height="54" rx="4" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="1420" y="2157" text-anchor="middle" font-size="11.5px" font-weight="650">down-convert · ADC · drop the CP · FFT 4096 · one value per RE</text>
+<text x="1420" y="2171" text-anchor="middle" font-size="9.5px" class="dim">and blind-decode the PDCCH before touching any data</text>
+<path d="M 812 2167 L 1108 2167" fill="none" stroke="var(--pay)" stroke-width="2.4"/>
+<rect x="820" y="2147" width="280" height="40" rx="6" fill="var(--panel)" stroke="none" stroke-width="0"/>
+<text x="960" y="2165" text-anchor="middle" font-size="12px" font-weight="750" fill="var(--pay)">Uu — THE AIR</text>
+<text x="960" y="2181" text-anchor="middle" font-size="10px" class="dim">100 MHz at 3.5 GHz · one beam from 64 elements</text>
+<path d="M 246 2064 L 246 2134" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 1166 2134 L 1166 1982" fill="none" stroke="var(--muted)" stroke-width="1.9"/>
+<path d="M 1166 1774 L 1166 1754" fill="none" stroke="var(--muted)" stroke-width="1.9" marker-end="url(#ah)"/>
+<path d="M 53 342 L 44 342 L 44 970 L 53 970" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+<g transform="translate(39,656) rotate(-90)">
+<text x="0" y="0" text-anchor="middle" font-size="10px" class="lane" letter-spacing="1.6">PER PACKET</text>
+<text x="0" y="13" text-anchor="middle" font-size="9.5px" class="dim">no slot clock yet</text>
+</g>
+<circle cx="48" cy="358" r="10.5" fill="var(--pay)"/>
+<text x="48" y="362" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">4</text>
+<path d="M 53 1018 L 44 1018 L 44 2198 L 53 2198" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+<g transform="translate(39,1608) rotate(-90)">
+<text x="0" y="0" text-anchor="middle" font-size="10px" class="lane" letter-spacing="1.6">ONE 0.5 ms SLOT</text>
+<text x="0" y="13" text-anchor="middle" font-size="9.5px" class="dim">everything here is slot n</text>
+</g>
+<circle cx="48" cy="1034" r="10.5" fill="var(--pay)"/>
+<text x="48" y="1038" text-anchor="middle" font-size="11.5px" font-weight="750" fill="var(--panel)">7</text>
+<text x="28" y="2260" text-anchor="start" font-size="10.5px" class="lane" letter-spacing="1.4">AND BACKWARDS</text>
+<rect x="160" y="2234" width="320" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="320" y="2251" text-anchor="middle" font-size="11.5px" font-weight="650">scheduling request</text>
+<text x="320" y="2265" text-anchor="middle" font-size="9.5px" class="dim">1 bit on a preassigned PUCCH resource</text>
+<rect x="492" y="2234" width="320" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="652" y="2251" text-anchor="middle" font-size="11.5px" font-weight="650">buffer status report</text>
+<text x="652" y="2265" text-anchor="middle" font-size="9.5px" class="dim">a MAC CE — how much is queued</text>
+<rect x="824" y="2234" width="320" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="984" y="2251" text-anchor="middle" font-size="11.5px" font-weight="650">DCI format 0_1</text>
+<text x="984" y="2265" text-anchor="middle" font-size="9.5px" class="dim">the uplink grant, on PDCCH</text>
+<rect x="1156" y="2234" width="320" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1316" y="2251" text-anchor="middle" font-size="11.5px" font-weight="650">PUSCH, K2 slots later</text>
+<text x="1316" y="2265" text-anchor="middle" font-size="9.5px" class="dim">with its own DM-RS</text>
+<rect x="1488" y="2234" width="320" height="44" rx="4" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="1648" y="2251" text-anchor="middle" font-size="11.5px" font-weight="650">in FDD</text>
+<text x="1648" y="2265" text-anchor="middle" font-size="9.5px" class="dim">on the other carrier, at the same time</text>
+<path d="M 28 2300 L 1872 2300" fill="none" stroke="var(--line)" stroke-width="1"/>
+<text x="28" y="2326" text-anchor="start" font-size="10.5px" class="lane" letter-spacing="1.6">HOW TO READ IT</text>
+<rect x="168" y="2316" width="15" height="13" rx="3" fill="var(--pay-f)" stroke="var(--pay)" stroke-width="1.4"/>
+<text x="189" y="2326" text-anchor="start" font-size="10.2px" class="dim">the payload</text>
+<rect x="282.003" y="2316" width="15" height="13" rx="3" fill="var(--sdap-f)" stroke="var(--sdap)" stroke-width="1.4"/>
+<text x="303.003" y="2326" text-anchor="start" font-size="10.2px" class="dim">SDAP</text>
+<rect x="352.095" y="2316" width="15" height="13" rx="3" fill="var(--pdcp-f)" stroke="var(--pdcp)" stroke-width="1.4"/>
+<text x="373.095" y="2326" text-anchor="start" font-size="10.2px" class="dim">PDCP</text>
+<rect x="422.187" y="2316" width="15" height="13" rx="3" fill="var(--rlc-f)" stroke="var(--rlc)" stroke-width="1.4"/>
+<text x="443.187" y="2326" text-anchor="start" font-size="10.2px" class="dim">RLC</text>
+<rect x="486.006" y="2316" width="15" height="13" rx="3" fill="var(--mac-f)" stroke="var(--mac)" stroke-width="1.4"/>
+<text x="507.006" y="2326" text-anchor="start" font-size="10.2px" class="dim">MAC</text>
+<rect x="549.825" y="2316" width="15" height="13" rx="3" fill="var(--phy-f)" stroke="var(--phy)" stroke-width="1.4"/>
+<text x="570.825" y="2326" text-anchor="start" font-size="10.2px" class="dim">PHY processing</text>
+<rect x="682.647" y="2316" width="15" height="13" rx="3" fill="var(--ctl-f)" stroke="var(--ctl)" stroke-width="1.4"/>
+<text x="703.647" y="2326" text-anchor="start" font-size="10.2px" class="dim">control plane</text>
+<rect x="809.196" y="2316" width="15" height="13" rx="3" fill="var(--wrap-f)" stroke="var(--wrap)" stroke-width="1.4" stroke-dasharray="3 2"/>
+<text x="830.196" y="2326" text-anchor="start" font-size="10.2px" class="dim">wrapper for one hop</text>
+<rect x="973.383" y="2316" width="15" height="13" rx="3" fill="var(--pad-f)" stroke="var(--pad)" stroke-width="1.4"/>
+<text x="994.383" y="2326" text-anchor="start" font-size="10.2px" class="dim">padding / CRC / CE</text>
+<text x="28" y="2348" text-anchor="start" font-size="10.2px" class="dim">Segment widths are not to scale — each one prints its real size. A dashed line across the middle marks a peer relationship: what one side added, the other removes, and nothing past it ever sees it again.</text>
+<text x="28" y="2365" text-anchor="start" font-size="10.2px" class="dim">The shaded bands hold the control frames, drawn inside the row of the layer that CREATES them. There are only three of them, at RLC, MAC and PHY — in this phase nothing above MAC produces a single bit on the air.</text>
+</svg>
