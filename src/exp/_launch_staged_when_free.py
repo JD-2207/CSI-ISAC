@@ -12,8 +12,8 @@ import time
 import subprocess
 import datetime
 
-PY = r"C:\Users\Fernando\miniforge3\envs\venv\python.exe"
-SRC = r"C:\Users\Fernando\Documents\CSI\StochasticRTcomparison\src"
+PY = r"C:\Users\javid\miniforge3\envs\venv\python.exe"
+SRC = r"C:\Users\javid\Documents\Javier\CSI\csi_isac\src"
 DATA = "data/rt_munich_64ant_100000ue_los15"
 LOG_DIR = os.path.join(SRC, "results", "staged_compare")
 LOG = os.path.join(LOG_DIR, "launcher.log")

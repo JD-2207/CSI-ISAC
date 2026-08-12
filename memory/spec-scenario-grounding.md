@@ -95,3 +95,28 @@ meaningful)**; perfect timing vs 38.855 truncated-Gaussian=CHANGE (P1, inject in
 diffraction OFF=FLAG optional regen; max_depth 10 vs rec {1,2,3}=KEEP (note); UE drop ~58% indoor vs 100%
 outdoor override=KEEP (matches generic 38.901 80%-indoor, more realistic). Regen priority: (1) hex/3-sector
 multi-TRP [highest loc value], (2) rank2/4+dual-pol [Tier4, moves CSI headline], (3) diffraction-on [low].
+
+**FDD-AT-3.5GHz DEFENCE + TDD-TRANSFER ARGUMENT (2026-08-07, written up in
+`literature/explainers/5g-frame-waterfall-walkthrough.md` Part II preamble + §18).** No FDD band exists at
+3.5 GHz (n78 = TDD); all paired FDD spectrum is ≤2.6 GHz and caps ~40–50 MHz/channel (~20 MHz typical
+holding). Separate the two requirements: **duplexing is hard** (TDD reciprocity deletes the feedback
+problem outright), **carrier/bandwidth is soft** — a deployable version of this system exists TODAY at
+~2 GHz FDD with 1/5 the bandwidth, and the ARRAY IS UNAFFECTED (angular resolution = aperture in
+wavelengths, so 8×8 λ/2 resolves angle identically at 2 GHz, just 60 cm instead of 34 cm). ⇒ the joint
+compression-and-sensing contribution needs **FDD**, NOT 3.5 GHz.
+**OPEN EXPERIMENT — run the bandwidth sweep DOWNWARD to 20 MHz** (`rt_bandwidth_sweep.py` /
+`exp/exp_bandwidth_loc.py` already exist; earlier sweep only went UP 100→200→400). Do NOT assume 38.857's
+bandwidth scaling (100 MHz≈9m@90% vs 5 MHz≈40m): that is derived for TIMING-based methods where first-path
+resolution rules, whereas our own sweep found the OPPOSITE dependence for fingerprinting (loc got worse as
+BW rose, coverage-limited not resolution-limited — see [[localization-analysis]]). At 20 MHz resolution
+coarsens (~15 m/tap) but the delay window widens (~960 m); which wins is UNMEASURED. Either outcome is
+publishable: modest degradation ⇒ "works in a deployable 2 GHz FDD config"; severe ⇒ quantifies the BW
+dependence of learned CSI-fingerprint loc. Rel-18 PRS/SRS **bandwidth aggregation** is the real-world
+mitigation (aggregate n1+n3), at the cost of non-contiguous-sampling ambiguity.
+**TDD-TRANSFER:** loc physics is duplex-agnostic (position lives in angles+delays). FDD gives NO loc
+advantage — TDD's reciprocity hands the gNB the FULL uncompressed channel. But that extra info would NOT
+have helped us: [[identifiability-diagnostic]] geo-split p50 = raw-channel-1NN 24.9 m vs learned-code-1NN
+16.3 m — the codeword BEATS the raw channel by ~9 m (compression acts as a generalization constraint), and
+ambiguity ~0. ⇒ accuracy numbers/NLOS-vs-LOS/multi-gNB scaling all TRANSFER to 3.5 GHz TDD; what does NOT
+transfer is the FRAMING ("position free from the codeword" is trivial in TDD, where the gNB already holds
+the channel).

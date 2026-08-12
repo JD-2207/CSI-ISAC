@@ -5,7 +5,7 @@ with the answers, so I can re-read them anytime while writing the thesis. Organi
 the file/topic being discussed. Newest topics appended at the bottom.
 
 Companion documents:
-- Orientation map (top-down project state): `C:\Users\Fernando\.claude\plans\csi-isac-thesis-session-composed-key.md`
+- Orientation map (top-down project state): `C:\Users\javid\.claude\plans\csi-isac-thesis-session-composed-key.md`
 - This file: the detailed per-question walkthrough log.
 
 Passages marked **📐 THEORY BOX** are standard background — signal-processing, linear-algebra or
@@ -262,7 +262,7 @@ $$
 
 $H^\top H$ is rank-1: all sensitivity vectors $\mathbf u_k$ share one axis, giving **zero information
 transverse to the line**. The error ellipse is infinitely elongated perpendicular to the anchor line —
-the "collinear, area $\to 0$, range error $\sim$230 m" regime in memory.
+the "collinear, area $\to 0$, range error $\sim 230$ m" regime in memory.
 
 > **🟢 In plain words.** "Collinear" = all the antennas sit on one straight line (that's what the old
 > `munich_3gnb_config` did — gNB1 and gNB2 were mirror images of gNB0, so all three fell on a line). Then
@@ -284,7 +284,7 @@ $$
 
 The isotropic (circular) floor: position error $\approx1.155\times$ ranging error. Going from
 $\det\to0$ to a fat triangle ($\det\propto$ triangle area $0\to35366$) moves GDOP from $\infty$ down
-toward $1.155$ — why the measured range/TDOA error collapsed $\sim$230 m $\to\sim$23 m.
+toward $1.155$ — why the measured range/TDOA error collapsed $\sim 230$ m $\to$ $\sim 23$ m.
 
 > **🟢 In plain words.** Now spread three antennas evenly *around* the phone, $120^\circ$ apart (a fat
 > equilateral triangle with the phone in the middle — exactly what `munich_3gnb_tri_config` builds). Every
@@ -303,7 +303,7 @@ toward $1.155$ — why the measured range/TDOA error collapsed $\sim$230 m $\to\
   than two-way ToA/RTT (fewer independent rows; reference-anchor noise in every equation). Consistent
   with Multi-RTT/ToA beating TDOA in the §6.4.1 matrix.
 - **Bounds classical, not the learned net.** GDOP/CRB governs geometry-based estimators (AoA/ToA/TDOA
-  trilateration). The learned fingerprinting net maps CSI$\to$xy through a learned multipath prior, so it
+  trilateration). The learned fingerprinting net maps CSI $\to$ xy through a learned multipath prior, so it
   is not bounded by $H^\top H$; its multi-gNB gain comes from *disambiguating deep-NLOS UEs* (new info),
   which is why multi-gNB was decisive on Munich but NULL on high-LOS DeepMIMO. **Cite GDOP for the
   classical baselines; do not over-claim it for the DL estimator.**
@@ -315,7 +315,7 @@ toward $1.155$ — why the measured range/TDOA error collapsed $\sim$230 m $\to\
   (L570). Per-anchor Jacobians are the unit-vector gradients above: azimuth
   $\tfrac1d[-\sin\phi,\cos\phi]$, elevation $-\tfrac{dz}{r^2}[\cos\phi,\sin\phi]$, ToA-range
   $\tfrac{d}{r}[\cos\phi,\sin\phi]$ (L536–539). The guard
-  `if np.linalg.det(FIM) < 1e-9: degen += 1; continue` (L568) is the "$\det\to0\Rightarrow$ GDOP$\to\infty$"
+  `if np.linalg.det(FIM) < 1e-9: degen += 1; continue` (L568) is the "$\det\to0\Rightarrow$ GDOP $\to\infty$"
   branch — it literally counts geometrically unobservable (near-collinear / single-range) UEs.
 - **`exp/classical_loc_baseline.py::_toa_trilaterate`** docstring (L504–511) flags that in the *legacy*
   3-gNB shard the anchors are **exactly collinear** (gNB1/gNB2 opposite-side mirrors of gNB0), so
@@ -327,7 +327,7 @@ toward $1.155$ — why the measured range/TDOA error collapsed $\sim$230 m $\to\
   writing the `_tri` dataset suffix.
 
 **Result sign / cross-ref:** POSITIVE for classical baselines (collinear→triangle: triangle area
-$0\to35366$, range/TDOA $\sim$230 m $\to\sim$23 m); NULL-for-the-DL-net caveat as above. Memory:
+$0\to35366$, range/TDOA $\sim 230$ m $\to$ $\sim 23$ m); NULL-for-the-DL-net caveat as above. Memory:
 `classical-loc-baseline.md` (TRIANGLE regen note), `deepmimo-cross-simulator.md` (GDOP hypothesis
 REFUTED for the multi-gNB DL gain → real lever is single-anchor *ambiguity*, not anchor count).
 
@@ -336,7 +336,7 @@ $\mathrm{GDOP}^2=M/\sum_{k<l}\sin^2(\theta_k-\theta_l)$; collinear anchors send 
 to $0$, so $\det(H^\top H)\to0$ and $\mathrm{GDOP}\to\infty$ (the transverse coordinate is unobservable),
 whereas a non-degenerate triangle (bearings $\sim120^\circ$ apart) reaches the isotropic floor
 $\mathrm{GDOP}=2/\sqrt3\approx1.155$ — which is why the triangular gNB layout collapsed classical range
-error from $\sim$230 m to $\sim$23 m.*
+error from $\sim 230$ m to $\sim 23$ m.*
 
 #### Extension: the AoA+ToA fused FIM (the method actually reported)
 
@@ -444,7 +444,7 @@ but even a collinear AoA set stays invertible. So:
 > collinear layout unfairly crippled the distance-only baselines (rank-deficient geometry); the triangle
 > makes every classical method a fair, well-conditioned comparator."*
 
-**Takeaway for the thesis:** the GDOP-collapse headline ($\sim$230 m $\to\sim$23 m) belongs to the
+**Takeaway for the thesis:** the GDOP-collapse headline ($\sim 230$ m $\to$ $\sim 23$ m) belongs to the
 **range/TDOA** rows; for the **AoA+ToA** method the triangle is a conditioning/robustness improvement, and
 the honest framing is "the collinear layout made the range-only baseline a strawman (rank-deficient); the
 triangle makes every classical family a fair comparator." Code cross-ref: the three Jacobians and the
@@ -865,7 +865,7 @@ want). Emitted only when `cfg.save_toa=True`, stored per-(UE,gNB) as the `toa` s
 `classical_loc_baseline.py` / `positioning_matrix.py`.
 
 **LOS vs ToA in one line:** LOS is the *boolean* "is the first path the geometric direct path?"
-($|t_g - d/c| < \text{tol}$); ToA is the *scalar* first-path delay $t_g$ itself (true range$/c$ in LOS, range +
+($|t_g - d/c| < \text{tol}$); ToA is the *scalar* first-path delay $t_g$ itself (true range/$c$ in LOS, range +
 positive bias in NLOS). Both are built from the same earliest-arrival delay $t_g$.
 
 =====================================================================================================
@@ -940,7 +940,7 @@ and log-magnitude standardized on TRAIN statistics only.
    antenna transform.
 7. **`if angular_dft: H = angular_dft_upa(H, n_tx_rows, n_tx_cols)`** — the 2D UPA-DFT of Topic 9,
    $H_{\text{ang}}[u,v,t] = \tfrac{1}{\sqrt{RC}}\sum_{r,c} H[r,c,t]\, e^{-j2\pi(ur/R + vc/C)}$,
-   moving antenna $\to$ beamspace so the CSI is 2D-sparse in angle$\times$delay.
+   moving antenna $\to$ beamspace so the CSI is 2D-sparse in angle $\times$ delay.
 8. **`Hn, log_mag = normalize_csi(H)`** — per-sample unit-Frobenius scaling + global-phase removal
    (Topic 10): $H_n = H_m / \lVert H_m\rVert_F$, then divide by the phase of the strongest bin; the
    discarded scale is saved as the path-loss cue $\ell_m = \log_{10}\lVert H_m\rVert_F$.
@@ -1390,7 +1390,7 @@ antennas**; `+eps` guards a zero-norm subcarrier. Two size facts that look ident
   64 taps yields 64 frequency points spread **evenly across the whole 100 MHz band** (a $16\times$ coarser
   resampling), not the low-frequency end. Keeping 64 taps forces exactly 64 independent frequency points,
   but they span the entire band. (Axis length is preserved by the FFT; only its MEANING changes
-  delay$\leftrightarrow$frequency.)
+  delay $\leftrightarrow$ frequency.)
 
 ### Unit-norm columns are NOT orthogonal
 A common confusion: the per-subcarrier columns are made **unit-length**, which is different from
@@ -2641,8 +2641,8 @@ prior (GPS) has $I>0$ → real gain. Origin: FLnet (Guo et al., IEEE TWC 2024). 
 $\sigma_{\text{gps}}$.
 
 **`prior_residual` — letting an accurate prior dominate.** *Problem:* in plain `external_prior` the loc head
-sees the prior as only 3 of $\sim$259 input features; the MLP mixes everything and cannot perfectly reproduce
-those 3 numbers at its output, so even a PERFECT prior is diluted and the error floors around $\sim$7 m. *Fix:*
+sees the prior as only 3 of $\sim 259$ input features; the MLP mixes everything and cannot perfectly reproduce
+those 3 numbers at its output, so even a PERFECT prior is diluted and the error floors around $\sim 7$ m. *Fix:*
 parameterize the output as prior + correction,
 $$xy = \text{clamp}\big(\text{prior}[:, {:}2] + \text{head\_output},\ 0,\ 1\big),$$
 with the head's FINAL layer zero-initialized so $\text{head\_output}=0$ at the start → $xy=\text{prior}$ exactly
@@ -2650,7 +2650,7 @@ with the head's FINAL layer zero-initialized so $\text{head\_output}=0$ at the s
 this mode the output activation is `none` (no sigmoid), because prior + delta must be able to reach any
 coordinate; the final `clamp` enforces the $[0,1]$ bounds. Now an accurate prior dominates BY CONSTRUCTION — the
 prior is added straight to the output instead of being routed through the MLP and hoping it survives — which
-removes the $\sim$7 m dilution floor. Active only with `external_prior`, point head only. Cross-ref
+removes the $\sim 7$ m dilution floor. Active only with `external_prior`, point head only. Cross-ref
 [[self-aided-probabilistic-pareto]].
 
 ---
@@ -3296,8 +3296,8 @@ Proakis Eq. 11.2-20).
 > Multiplying the units out, $\text{Hz}\times\text{s} = \text{laps}$, so the product being 1 says literally:
 > **the lowest subcarrier completes exactly one lap in one symbol**, and every other completes a whole
 > number of laps. Check it: $30\,000 \times 33.3\times10^{-6} = 1$; one cycle of a 30 kHz wave lasts
-> $33.3\ \mu$s, precisely the symbol length. This is not a formula to memorize but the *fit condition* that
-> step 5 needs — if the symbol lasted 40 $\mu$s the 30 kHz tone would stop mid-lap, the points would no
+> $33.3\ \mu\text{s}$, precisely the symbol length. This is not a formula to memorize but the *fit condition* that
+> step 5 needs — if the symbol lasted 40 $\mu\text{s}$ the 30 kHz tone would stop mid-lap, the points would no
 > longer be spread evenly, the sum would not be zero, and every subcarrier would leak into its neighbours.
 >
 > **8. And therefore $T_s = 1/(N_f\Delta f)$.** The same reasoning applied to the other index. The IDFT
@@ -3314,7 +3314,7 @@ Proakis Eq. 11.2-20).
 > **9. Why it is fast.** $w^{fn}$ depends only on $fn \bmod N$, so the $N^2$ products contain only $N$
 > distinct values, endlessly repeated. The FFT is the bookkeeping that exploits that redundancy, taking
 > $N^2$ down to $N\log N$ — for $N_f = 4096$, about 17 million operations down to roughly 49 000. That is
-> what makes running one transform per antenna per symbol, $N_t = 64$ times every 33.3 $\mu$s, affordable.
+> what makes running one transform per antenna per symbol, $N_t = 64$ times every 33.3 $\mu\text{s}$, affordable.
 
 The next block prepends the cyclic prefix, $\tilde x_i[n] = x_i[(n)_{N_f}]$ for
 $n = -N_{\text{cp}},\dots,N_f-1$, i.e. it copies the last $N_{\text{cp}}$ samples to the front
@@ -3480,7 +3480,7 @@ $-\sin(2\pi f_{\text{DL}}t)$ branch of the I/Q up-converter, which is precisely 
 $\sqrt{2}\,\Re\{\tilde x_i(t)e^{\mathrm{j}2\pi f_{\text{DL}}t}\}$ expands to.
 
 The output index $n$ is indeed a **time** axis: counting samples at the spacing $T_s$, the
-$N_f$ points span the useful symbol duration $T_u = N_fT_s = 1/\Delta f = 33.3\ \mu$s at $\Delta f = 30$ kHz
+$N_f$ points span the useful symbol duration $T_u = N_fT_s = 1/\Delta f = 33.3\ \mu\text{s}$ at $\Delta f = 30$ kHz
 (Figure 2b).
 
 > **📐 THEORY BOX — the two axes are reciprocal.** *Bookkeeping, but the source of most sign-and-factor
@@ -3490,7 +3490,7 @@ $N_f$ points span the useful symbol duration $T_u = N_fT_s = 1/\Delta f = 33.3\ 
 >
 > | | spacing | extent |
 > |---|---|---|
-> | **time** ($n$) | $T_s = 8.1$ ns | $T_u = N_f T_s = 33.3\ \mu$s |
+> | **time** ($n$) | $T_s = 8.1$ ns | $T_u = N_f T_s = 33.3\ \mu\text{s}$ |
 > | **frequency** ($f$) | $\Delta f = 1/T_u = 30$ kHz | $1/T_s = N_f\Delta f = 122.88$ MHz |
 >
 > The spacing on one axis is one over the extent of the other. So the subcarriers are spaced by $\Delta f$
@@ -3558,7 +3558,7 @@ licence for the rest of Topic 25 to reason about $\mathbf{h}_k(f)$ and $W(f)$ an
 
 > **📐 THEORY BOX — two rect/sinc pairs, at opposite ends of the transform.** *Reconciles the two sinc
 > pictures in this section, which describe different objects and are easy to read as contradictory.* The
-> sincs of Figure 2a come from a window in *time*: one OFDM symbol lasts $T_u = 33.3\ \mu$s, so each
+> sincs of Figure 2a come from a window in *time*: one OFDM symbol lasts $T_u = 33.3\ \mu\text{s}$, so each
 > subcarrier is a tone truncated to a rectangle of that length, and a rectangle in time has a sinc spectrum
 > of width $1/T_u = 30$ kHz — which is why those sincs are drawn on a frequency axis with exactly the
 > subcarrier spacing. The filter $|G(f)|$ of Figure 3f is a window in *frequency*: it is rectangular in
@@ -4035,7 +4035,7 @@ one actually proves:
 
   $$ W_{\text{MMSE}} \;\propto\; \Bigl(HH^{H} + \tfrac{K\sigma^{2}}{P}I\Bigr)^{-1}H \;=\; H\Bigl(H^{H}H + \tfrac{K\sigma^{2}}{P}I\Bigr)^{-1}, $$
 
-  the second equality by the **push-through identity** $ (AB+\mu I)^{-1}A = A(BA+\mu I)^{-1}$. That
+  the second equality by the **push-through identity** $(AB+\mu I)^{-1}A = A(BA+\mu I)^{-1}$. That
   identity is also why the code can invert the cheap $K\times K$ matrix instead of the $64\times64$ one — the
   two forms are algebraically identical. (Joham, Utschick & Nossek, *Linear transmit processing in MIMO
   communications systems*, IEEE Trans. Sig. Proc. 2005.)
@@ -5504,7 +5504,7 @@ Radial σ combines the per-coord log-variances, $\sigma_{\text{rad}}=\sqrt{\sigm
 normalized→meter span). Maps onto the TR 38.857 sec 9 Protection Level (a trustworthy per-fix σ is what lets a
 served position carry an error bound). Outputs `diag_sigma_calibration.{png,json}`.
 **Smoke-tested** on `joint_nll_decoupled_100k_los15` (n=9968, eval SNR 10 dB): loc p50 $6.1$ m, mean σ $7.4$ m,
-Pearson$(\sigma,\text{err})=0.32$ / Spearman $0.33$, binned calibration error $2.97$ m, monotone B-curve, NLOS σ$>$LOS,
+Pearson $(\sigma,\text{err})=0.32$ / Spearman $0.33$, binned calibration error $2.97$ m, monotone B-curve, NLOS $\sigma >$ LOS,
 σ rising as path-gain falls — all the calibrated-behavior signatures. Memory: [[self-aided-probabilistic-pareto]].
 **Diagnostic.** **Run:** `mamba run -n venv python exp/diag_sigma_calibration.py --ckpt <prob ckpt> --data_dir <…los15> --snr_val 10`.
 
@@ -5788,7 +5788,7 @@ training, flow-decoder (RETRACTED → open). DECISIVE diagnostic = identifiabili
 ## Memory file index (Topics 34–75 → source memory files)
 
 Each topic's inline `[[slug]]` tags resolve to the auto-memory files under
-`C:\Users\Fernando\.claude\projects\C--Users-Fernando-Documents-CSI\memory\`. Reverse index below
+`C:\Users\javid\.claude\projects\c--Users-javid-Documents-Javier-CSI\memory\`. Reverse index below
 (memory file → the Topics that draw on it), so any result number in the doc can be traced to its ledger memory.
 The `[[...]]` slug equals the filename without `.md`.
 

@@ -10,7 +10,7 @@ metadata:
 Reference hub for related-work and the benchmark our RT data-gen targets. See [[thesis-project]], [[rt-datagen-progress]], [[swin-backbone]].
 
 ## Primary prior art — FLnet (the design we follow)
-**Guo, Lv, Wen, Li, Jin, "Learning-Based Integrated CSI Feedback and Localization in Massive MIMO," IEEE TWC vol.23 no.10, Oct 2024.** Codeword-direct localization. Local PDF: `C:\Users\Fernando\Documents\CSI\literature\Learning-Based_Integrated_CSI_Feedback_and_Localization_in_Massive_MIMO.pdf`.
+**Guo, Lv, Wen, Li, Jin, "Learning-Based Integrated CSI Feedback and Localization in Massive MIMO," IEEE TWC vol.23 no.10, Oct 2024.** Codeword-direct localization. Local PDF: `C:\Users\javid\Documents\Javier\CSI\literature\Learning-Based_Integrated_CSI_Feedback_and_Localization_in_Massive_MIMO.pdf`.
 
 Their dataset config (the benchmark to match/beat):
 - Tool: DeepMIMO / Wireless InSite. Scenarios O1 (all-LOS 200×40 m street), O1_Blockage (550×35 m, mostly NLOS), O2_Dynamic.

@@ -1,5 +1,10 @@
 - [Thesis project](thesis-project.md) — multi-task CSI feedback + UE localization, Sionna 2.0.1 RT Munich, 8×8 UPA
 - [Walkthrough explanations go in the doc](walkthrough-explanations-in-doc.md) — teaching answers → write INTO thesis_code_walkthrough_QA.md in LaTeX, not terminal-only
+- [5G system primer](5g-system-primer.md) — standalone Rel-19 explainer; zoom-ladder structure, Figure F-9 capstone diagram, mermaid render-check gotchas, + companion walkthrough doc whose Part II is the end-to-end CSI loop
+- [Walkthrough HTML render](walkthrough-html-render.md) — tools/render_walkthrough.py → phone-readable page; MathML at build time (MathJax too slow), artifact URL
+- [No figure generator scripts](no-figure-generator-scripts.md) — user deleted tools/; edit figures/*.svg directly, never rebuild a generator
+- [No co-author trailer](no-coauthor-trailer.md) — never add Co-Authored-By/AI-attribution to commits; user is sole contributor (thesis authorship)
+- [CSI-ISAC GitHub repo](csi-isac-github-repo.md) — JD-2207/CSI-ISAC; layout ≠ local workspace, local csi_isac origin = upstream NOT user's; sync recipe
 - [Sensitivity-cut experiment](sensitivity-cut-experiment.md) — power-limited coverage cut; trims sub-SNR UEs → loc p90 tail −12/−14m, p50 robust; headline not an artifact; exp_sensitivity_cut.py
 - [RT data-gen progress](rt-datagen-progress.md) — plan steps 1-2 done; sionna_rt_gen.py + runner; first 203-UE Munich dataset w/ indoor labels
 - [Canyon toy scene](canyon-toy-scene.md) — simple_street_canyon_with_cars corridor preset for clean ray-tracing viz; ~all-LOS; complements Munich (planned alt train/test scene)
@@ -29,3 +34,6 @@
 - [Record experiments always](record-experiments-always.md) — standing user instruction: proactively log every new experiment + conclusion to memory (numbers + artifact path), don't wait to be asked
 - [Temporal tracking lever](temporal-tracking-lever.md) — quantified the temporal/tracking loc lever on STATIC data (no trajectory gen): Tier-0 error-field variogram (75% bias / 37m corr length) + Tier-1 CV Kalman/RTS; single-anchor tracking modest in honest regime (+19% RMS, optimal) vs +51% in jitter-dominated random regime → reinforces multi-gNB; #5 σ-head feeds R. exp/diag_error_autocorr.py + exp/temporal_tracking.py
 - [Spec scenario grounding](spec-scenario-grounding.md) — how to ground outdoor dense-urban scenario + ray-tracing in 3GPP: geometry=38.901 §7.2 T7.2-1 (UMi-SC) / radio=38.857 §6 T6-1 (3.5GHz Rel-17) / drop+KPI=38.855 §6.1 + §6.2.1 (via 38.857 §6.2) / AI=38.843 §6.4.1; Sionna-RT = TR 38.901 clause 8 map-based hybrid (T8.4-1); §7.9 ISAC = device-free demarcation; Munich parameter-table mapping + deviations; 2026-06-26 added full positioning deep-dive `literature/explainers/38843-positioning-deepdive.md` (§5.3/6.4/7.1.4/7.2.4/8 verbatim) + per-item KEEP/CHANGE decision table + diffraction-AVAILABLE-but-OFF finding
+- [Machine migration 2026-08](machine-migration-2026-08.md) — OS reinstall: Fernando -> javid paths, venv rebuilt with relaxed pins, RT driver 560.94 re-pinned, git+lfs reinstalled; restore complete
+- [F: drive backup](backup-to-f-drive.md) — one-command full mirror to F:\Javier via CSI\backup-to-F.ps1; RESTORE.md runbook; git is NOT a backup here
+- [Transcript retention](transcript-retention.md) — Claude Code sweeps transcripts older than cleanupPeriodDays (was 30, now 365); history.jsonl survives the sweep

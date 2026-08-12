@@ -290,13 +290,22 @@ neighbouring operator's channel, so the outermost subcarriers must be left empty
 
 ```
 occupied    273 × 360 kHz  =  98.28 MHz
-guard band  100 − 98.28    =   1.72 MHz total, about 845 kHz per side
+guard band  100 − 98.28    =   1.72 MHz total, 860 kHz per side if centred
 efficiency  98.28 / 100    =  98.3 %
 ```
 
-That 98.3% is worth noting as an achievement rather than a loss: LTE managed 90%. NR reclaimed most of the
-guard band by allowing the number of resource blocks to be chosen per bandwidth and per subcarrier
-spacing, instead of fixing it.
+The standard does not state that 860 kHz. What it fixes is a **minimum** guard band — 845 kHz for this
+combination of 100 MHz and 30 kHz spacing — and then requires that the number of resource blocks be chosen
+so the minimum is met. It also allows the guard band to be asymmetric, so 860 kHz per side is the centred
+case rather than a rule.
+
+That pair of numbers is what makes 273 the answer rather than a round-down. At 274 blocks the occupied
+width would be 98.64 MHz, leaving 680 kHz per side — below the 845 kHz floor, and therefore not allowed.
+273 is the largest count that clears it, which is why the table says 273 and not 274, 275 or 277.
+
+The resulting 98.3% is worth noting as an achievement rather than a loss: LTE managed 90%. NR reclaimed
+most of the guard band by allowing the number of resource blocks to be chosen per bandwidth and per
+subcarrier spacing, instead of fixing it.
 
 So "100 MHz" is the **channel bandwidth** — what the operator licensed and what the filters are built for.
 "273 RBs" is the **transmission bandwidth configuration** — what is actually usable inside it. The two are
@@ -940,7 +949,7 @@ information**. Everything below is the machinery for getting it into the gNB's h
 different carrier frequencies, typically tens or hundreds of megahertz apart. The propagation environment
 is the same — the same buildings, the same reflections — but the phase each path contributes is
 $e^{-\mathrm{j}2\pi f\tau}$, so a frequency shift $\Delta f$ rotates it by $2\pi\,\Delta f\,\tau$. With
-$\tau = 1\ \mu$s and $\Delta f = 100$ MHz that is $2\pi \times 100$ radians — a hundred complete turns. The uplink channel is therefore *statistically* related to the downlink one
+$\tau = 1\ \mu\text{s}$ and $\Delta f = 100$ MHz that is $2\pi \times 100$ radians — a hundred complete turns. The uplink channel is therefore *statistically* related to the downlink one
 (same angles, same delays, similar path strengths) but not *numerically* equal to it. The gNB can learn
 directions from uplink measurements; it cannot learn the per-subcarrier complex vector it needs for
 precoding.
@@ -961,6 +970,61 @@ reporting it — is the thesis.**
 Nothing about CSI is automatic. Before a single reference symbol is transmitted, the gNB sends the UE an
 `RRCReconfiguration` message describing exactly what will be transmitted, where, when, and what the UE is
 to send back. This message goes over the control plane, is acknowledged, and is valid for minutes.
+
+**Figure 11-1 — the whole loop as messages, and which of them the thesis touches.** The rest of Part II
+walks these bands in order: §12 the reference signal, §13–14 the measurement, §15 the three quantities,
+§16 the report, §17 its use. Two properties are easier to see here than to state. The configuration
+exchange happens once and then not again for minutes, while everything below it repeats on a fixed clock,
+so the recurring cost of the loop lies entirely in the lower bands. And of all the messages drawn, the
+thesis changes exactly one — the contents of the uplink report. Nothing above it moves.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UE
+    participant DU as gNB DU — MAC + PHY
+    participant CU as gNB CU — RRC
+
+    rect rgba(128,128,128,0.10)
+        Note over UE,CU: CONFIGURE — once, then valid for minutes
+        CU-->>UE: RRCReconfiguration carrying csi-MeasConfig:<br/>NZP-CSI-RS-Resource + CSI-IM-Resource<br/>+ CSI-ReportConfig, which points at both<br/>
+        UE->>CU: RRCReconfigurationComplete
+        DU-->>UE: MAC CE — SP CSI reporting on PUCCH,<br/>activation (TS 38.321 clause 6.1.3.16)<br/>
+        UE->>DU: HARQ-ACK for that PDSCH, in slot n
+        Note over UE,DU: reporting applies from the first slot<br/>after n + 3 x slots-per-subframe,<br/>so n + 6 at 30 kHz<br/>
+    end
+
+    rect rgba(128,128,128,0.10)
+        Note over UE,DU: MEASURE — every 20 slots, 10 ms
+        Note over DU: a slot whose number mod 20 is 3
+        DU-->>UE: CSI-RS on symbols 5-8: 32 ports as<br/>4 CDM groups of 8, density 1<br/>
+        Note over UE,DU: CSI-IM — 4 resource elements on<br/>which this gNB sends nothing<br/>
+        Note over UE: de-spread the cover codes, least-squares<br/>estimate -> H over 32 ports, all subcarriers<br/>
+        Note over UE: the empty elements give the<br/>interference-plus-noise level<br/>
+    end
+
+    rect rgba(128,128,128,0.10)
+        Note over UE,DU: REPORT — every 40 slots, 20 ms
+        Note over UE: the report describes ONE slot, n - n_CSI_ref,<br/>with n_CSI_ref >= 4 x 2^mu = 8 slots:<br/>4 ms of staleness the spec builds in<br/>
+        Note over UE: CRI -> RI -> PMI -> CQI, each computed<br/>given the ones already chosen<br/>
+        UE->>DU: PUCCH format 3, in a slot satisfying<br/>(20 n_f + n_s - 7) mod 40 = 0<br/>
+        Note over UE,DU: UCI in two parts — Part 1: CRI, RI, CQI,<br/>fixed size. Part 2: PMI per subband,<br/>its length implied by Part 1<br/>
+        Note over DU: decode Part 1 first: nothing else<br/>says how long Part 2 is<br/>
+    end
+
+    rect rgba(128,128,128,0.10)
+        Note over UE,DU: USE — the next scheduling decision
+        Note over DU: PMI -> W, then RZF across the K users<br/>CQI -> modulation and code rate<br/>
+        DU-->>UE: PDSCH precoded by W, its DM-RS carried<br/>through the same W<br/>
+    end
+
+    rect rgba(128,128,128,0.10)
+        Note over UE,DU: WHERE THE THESIS CUTS IN
+        Note over UE: a learned encoder replaces the codebook<br/>search: H -> 512-bit codeword<br/>
+        UE->>DU: same PUCCH resource, same bit budget
+        Note over DU: decoder -> H-hat -> RZF, and the same<br/>codeword -> localization head -> x, y<br/>
+    end
+```
 
 It is worth seeing the actual structure, because the names appear throughout the standard and in every
 system-level simulator.
@@ -1021,7 +1085,8 @@ signal *quality*.
 CSI-ReportConfig
   resourcesForChannelMeasurement  → the CSI-RS of §11.1
   csi-IM-ResourcesForInterference → the CSI-IM of §11.2
-  reportConfigType         = periodic
+  reportConfigType         = semiPersistentOnPUCCH  {periodic, semiPersistentOnPUCCH,
+                                                     semiPersistentOnPUSCH, aperiodic}
       reportSlotConfig     = slots40, offset 7
       pucch-CSI-ResourceList = <PUCCH format 3 resource, 4 resource blocks>
   reportQuantity           = cri-RI-PMI-CQI
@@ -1041,12 +1106,25 @@ The first two lines are the ones that tie the section together: a report configu
 its own measurement, it *points* at the resource configurations of §11.1 and §11.2. Measurement and
 reporting are separate objects, joined here.
 
-Again as a sentence: *"every 40 slots, on the PUCCH resource I have reserved for you, send me a rank
-indicator, a precoder index per subband, and one wideband channel quality index, choosing the precoder
-from the Type-I single-panel codebook."*
+Again as a sentence: *"once I have activated it, then every 40 slots, on the PUCCH resource I have
+reserved for you, send me a rank indicator, a precoder index per subband, and one wideband channel
+quality index, choosing the precoder from the Type-I single-panel codebook."*
 
 Note that the report period (40 slots) is longer than the measurement period (20 slots). Measurement and
 reporting are decoupled: the UE may average several measurements into one report.
+
+**Why the report is semi-persistent and not simply periodic.** The four branches of `reportConfigType`
+differ in what they are permitted to carry, and the choice is forced here. Periodic reporting on PUCCH
+supports only *wideband* frequency granularity, and asking for `subbandPMI` is by definition a request
+for sub-band granularity. Sub-band Type-I on PUCCH exists only in the semi-persistent branch, on formats
+3 and 4 — the alternative is to move the report onto PUSCH entirely. Semi-persistent is by far the
+smaller change: beneath it the structure is identical to `periodic`, the same
+`reportSlotConfig` and the same `pucch-CSI-ResourceList`, and once running, the slot in which each report
+falls obeys the same rule. The measurement resources need not change either — a semi-persistent report is
+allowed to read periodic CSI-RS and CSI-IM, which is what §11.1 and §11.2 configure. What it costs is one
+extra message: a MAC control element switches the reporting on, and it takes effect from the first slot
+after the one carrying that command's acknowledgement, plus three times the number of slots in a
+subframe — six slots later at 30 kHz.
 
 **Where the thesis intervenes.** `reportQuantity` is the field that decides everything downstream. The
 standard's options are, in the terms of TR 38.843:
@@ -1091,8 +1169,80 @@ UE compute this identically; nothing is transmitted to synchronise it.
 Pairs of output bits become QPSK symbols:
 $$ r(m) = \frac{1}{\sqrt{2}}\bigl(1 - 2c(2m)\bigr) \;+\; \mathrm{j}\,\frac{1}{\sqrt{2}}\bigl(1 - 2c(2m+1)\bigr) $$
 
+Here $m = 0, 1, 2, \dots$ simply counts the sequence values produced within one OFDM symbol, each
+consuming the next two bits of $c(n)$. It is a position *along the sequence*, not yet a position in the
+resource grid: which resource element consumes which $m$ is decided by the mapping rule of §12.3, where
+the index is written $m'$ and given a closed form.
+
 Four possible values, each of magnitude exactly 1. That unit magnitude is not decoration — it is what
 makes the UE's estimation step a single multiplication instead of a division (§14.1).
+
+#### The same thing with actual numbers
+
+Take our configuration — $n_{\text{ID}} = 641$, slot 23 — and the first CSI-RS symbol, $l = 5$. In order:
+
+1. **Seed.** $14 \times 23 + 5 + 1 = 328$ and $2 \times 641 + 1 = 1283$, so
+   $c_{\text{init}} = 2^{10}\cdot 328 \cdot 1283 + 641 = 430\,924\,417$, comfortably under $2^{31}$, so the
+   modulo does nothing. In hexadecimal, `0x19AF6281`.
+2. **Load register 2** with those bits, least significant first —
+   `1000000101000110111101011001100` — while register 1 is loaded, as always, with a single 1 followed by
+   thirty 0s.
+3. **Clock both registers** 1600 + 1092 times, using taps $\{3,0\}$ for $x_1$ and $\{3,2,1,0\}$ for $x_2$.
+4. **Discard the first 1600 outputs** and add the rest modulo 2. The sequence opens
+   $c(0\ldots11) = 1\,1\,1\,0\,1\,0\,1\,0\,0\,1\,0\,1$.
+5. **Pair the bits.** $m = 0$ takes $c(0)=1$ and $c(1)=1$, giving
+   $r(0) = \tfrac{1}{\sqrt2}(1-2) + \mathrm{j}\tfrac{1}{\sqrt2}(1-2) = -0.707 - 0.707\mathrm{j}$. Then
+   $m = 1$ takes $c(2)=1,\;c(3)=0$, giving $r(1) = -0.707 + 0.707\mathrm{j}$.
+6. **Place them.** In the first resource block, $n = 0$, so $m' = 2n + k'$ is $0$ on the lower subcarrier
+   of each pair and $1$ on the upper one. Those two values, and only those two, serve the whole resource
+   block in this symbol — for all four CDM groups at once (§12.3).
+7. **Transmit.** Every one of the 8 ports occupies both subcarriers. Port 3000 takes $w_f$ row 0 and $w_t$
+   row 0, all $+1$, so it puts $+\beta\,r(0)$ on the lower subcarrier and $+\beta\,r(1)$ on the upper.
+   Port 3001 takes $w_f$ row 1, which is $[+1,-1]$, so it puts $+\beta\,r(0)$ on the lower and
+   $-\beta\,r(1)$ on the upper — the two ports differ by one sign on one subcarrier, and that is the
+   entire mechanism separating them. Port 3004 takes $w_t$ row 2, $[+1,+1,-1,-1]$, so it matches port 3000
+   in symbols 5 and 6 and inverts in symbols 7 and 8.
+
+Then symbol 6 arrives, $l$ changes, and the whole chain reruns from a different seed:
+$c_{\text{init}} = 432\,238\,209$, whose sequence opens $0\,0\,1\,1$ and therefore gives
+$r(0) = +0.707 + 0.707\mathrm{j}$ — a different value in the same grid position one symbol later. Symbols
+7 and 8 follow with $433\,552\,001$ and $434\,865\,793$. That is what "the sequence restarts each symbol"
+means concretely, and it is why the right-hand panel of Figure 12-1 labels its cells $r_5$, $r_6$, $r_7$
+and $r_8$ rather than reusing one sequence across the four.
+
+#### Why pseudo-random, and what follows from it
+
+The alphabet has four values. A pilot could be built from one of them repeated, and the channel estimate
+of §14.1 would still work. Three things break if it is:
+
+1. **Neighbouring cells would collide coherently.** A UE receives its own cell's CSI-RS plus whatever the
+   adjacent cells put on the same resource elements. With repeated values those contributions add in
+   phase and bias the estimate in a fixed direction. With sequences seeded by different $n_{\text{ID}}$
+   the cross-correlation is near zero, so the neighbour's energy behaves like noise and averages down over
+   the resource elements used — the interference is spread, not removed, which is why the CSI-IM of §11.2
+   still has to measure what is left.
+2. **A constant pilot is a tone.** Repeating one value across subcarriers produces, after the IFFT, an
+   impulse-like waveform with a very high peak-to-average ratio — the opposite of what §7 needs from the
+   power amplifier. A balanced pseudo-random sequence spreads the energy evenly in time.
+3. **The estimator could not tell pilot structure from channel structure.** Channel estimation works by
+   removing the known transmitted value; anything left is attributed to the channel. A pilot with its own
+   regular pattern in frequency risks being confused with a channel that has a delay, because both look
+   like a periodic phase progression.
+
+Two consequences of the seeding rule are worth stating explicitly, because both are easy to assume
+otherwise.
+
+**The sequence is anchored to absolute frequency, not to the CSI-RS bandwidth.** $c_{\text{init}}$
+contains the slot and the symbol but nothing about frequency; the frequency dependence enters only through
+$m' = 2n + k'$, and $n$ is the absolute resource-block number in the carrier. So a CSI-RS configured over
+part of the band reads exactly the values a full-band CSI-RS would have placed there. Changing the
+measurement bandwidth changes which values are used, never what they are.
+
+**One sequence serves every port.** Nothing in the seed depends on the port index $p$, so all 32 ports in
+a symbol draw from the same 546 values, and the ports are told apart purely by the $\pm 1$ cover codes of
+§12.3. The randomness therefore costs nothing in separability: because $r(m')$ is common to the eight
+superimposed ports, the single conjugate multiplication of §14.1 removes it from all of them at once, and
+the de-spreading of §14.2 then sees only the cover codes.
 
 ### 12.2 Virtualization: turning 64 elements into 32 ports
 
@@ -1123,7 +1273,7 @@ $t = 0,1,2,3$ — so a port is identified by (vertical pair $t$, column $n$), gi
 ports. Column $p$ of $\mathbf{V}$ is then almost all zeros:
 $$ [\mathbf{v}_p]_{m,n} \;=\; \begin{cases} \tfrac{1}{\sqrt{2}} & (m,n) = (2t,\,n_p) \\[2pt] \tfrac{1}{\sqrt{2}}\,e^{\mathrm{j}\psi} & (m,n) = (2t+1,\,n_p) \\[2pt] 0 & \text{otherwise.} \end{cases} $$
 
-[![Three-panel figure of antenna port virtualization. Panel A shows the physical array: 64 elements in an 8 by 8 grid spaced half a wavelength apart in both directions, about 34 cm square at 3.5 GHz, with dashed outlines grouping the rows into four vertical pairs. Panel B opens one such pair, the column of the matrix V for one port: two elements with weights one over root two and e to the j psi over root two, everything else zero, with the phase centre marked midway between them; psi equals minus pi sine of the tilt angle and is a fixed electrical downtilt set at cell planning, and V Hermitian V equals the 32 by 32 identity because the pairs are disjoint and normalized. Panel C shows what the UE sees: 32 ports on a 4 by 8 lattice, numbered 0 to 31, with the vertical spacing now a full wavelength while the horizontal spacing stays half a wavelength. A band across the bottom gives the price: a lattice spaced one wavelength apart has grating lobes, suppressed by the sub-array's own pattern null only while the digital steering equals the fixed tilt, the ratio of grating lobe to main lobe being the absolute tangent of pi over two times the difference of the sines, zero when steering matches the tilt and about minus 11 decibels ten degrees away.](../../figures/port_virtualization.svg)](../../figures/port_virtualization.svg)
+[![Three-panel figure of antenna port virtualization. Panel A shows the physical array: 64 elements in an 8 by 8 grid spaced half a wavelength apart in both directions, about 34 cm square at 3.5 GHz, with dashed outlines grouping the rows into four vertical pairs. Panel B opens one such pair, the column of the matrix V for one port: two elements with weights one over root two and e to the j psi over root two, everything else zero, with the phase centre marked midway between them; psi equals minus pi sine of the tilt angle and is a fixed electrical downtilt set at cell planning, and V Hermitian V equals the 32 by 32 identity because the pairs are disjoint and normalized. Panel C shows what the UE sees: 32 ports on a 4 by 8 lattice, numbered 0 to 31, with the vertical spacing now a full wavelength while the horizontal spacing stays half a wavelength.](../../figures/port_virtualization.svg)](../../figures/port_virtualization.svg)
 
 **Figure 12-2 — 64 elements become 32 ports.** The array is unchanged; only what the UE can address
 changes. Panel C is the array as the standard, the codebooks and our encoder all see it.
@@ -1144,8 +1294,11 @@ Three things are worth reading off that:
   $\theta_0$ coincides with the built-in tilt $\theta_{\text{tilt}}$. Away from it the cancellation
   degrades as
   $$ \frac{\text{grating lobe}}{\text{main lobe}} \;=\; \Bigl\lvert \tan\Bigl(\tfrac{\pi}{2}\bigl(\sin\theta_0 - \sin\theta_{\text{tilt}}\bigr)\Bigr)\Bigr\rvert , $$
-  which is $0$ when the two agree and already $-11$ dB just $10^\circ$ away, putting a real second beam
-  near $-56^\circ$ in elevation. Usable elevation coverage is therefore narrower than the raw array's,
+  which is $0$ when the two agree and already $-11$ dB just $10^\circ$ away. That $-11$ dB depends only on
+  the *difference* of the two sines, so it holds wherever the tilt happens to sit. Where the second beam
+  lands does depend on the absolute angle: steering $10^\circ$ against a zero tilt puts it near
+  $-56^\circ$, while the same $10^\circ$ offset above a $6^\circ$ downtilt moves it to about $-46^\circ$.
+  Usable elevation coverage is therefore narrower than the raw array's,
   and that is precisely the trade being made — acceptable in a macro cell, where users span a wide
   azimuth but only a narrow band of elevations.
 
@@ -1254,11 +1407,12 @@ each of the four symbols draws them from a fresh sequence.
 
 The transmitted value at a resource element is
 
-$$ a^{(p)}_{k,l} \;=\; \beta \; w_f^{(p)}(k')\; w_t^{(p)}(l')\; r(m) $$
+$$ a^{(p)}_{k,l} \;=\; \beta \; w_f^{(p)}(k')\; w_t^{(p)}(l')\; r(m') $$
 
 where
 
-- $r(m)$ is the sequence value, **identical for all 8 ports** in the group;
+- $r(m')$ is the sequence value of §12.1 at the index $m'$ this resource element resolves to, **identical
+  for all 8 ports** in the group;
 - $w_f^{(p)}(k') \in \{+1,-1\}$ is the cover code across the 2 subcarriers, $k' \in \{0,1\}$;
 - $w_t^{(p)}(l') \in \{+1,-1\}$ is the cover code across the 4 symbols, $l' \in \{0,1,2,3\}$;
 - $\beta$ scales the power to the configured level.
@@ -1337,14 +1491,59 @@ channel's frequency response, not from the array — and the reported precoder i
 much, rising to $32^\circ$ at a delay spread of 3 µs. Measured on the *same* elements, as CDM does, the
 channel's phase is common to both and cancels in the ratio, giving $\hat h_1/\hat h_0 = 1$.
 
+It is worth being exact about what cancels. The delay $\tau$ belongs to the propagation path — it is not a
+property of the frequency, nor of the port. What depends on frequency is the *phase* it produces,
+$2\pi f\tau$, so measuring both ports at the same $f$ makes that phase identical for them, and identical
+terms disappear from a ratio. Nor does $\tau$ vanish in any absolute sense: in general each port has its
+own slightly different delay, and those differences are precisely the array phase the precoder is trying
+to read. What the codes remove is only the part *common to all eight ports* of the group — which is why
+the argument above had to assume $h_0(f) = h_1(f)$ before it could conclude that the ratio is 1.
+
 So the codes buy energy per port and an uncorrupted cross-port phase, neither of which is a saving in
 resource elements.
 
 **The assumption this buys, and its price.** Separation works only if the channel is the *same* at all 8
 resource elements — otherwise the sum the UE receives is not the sum the codes were designed to unmix.
-Over 2 subcarriers (60 kHz) and 4 symbols (about 143 µs) that is usually true, but it fails for very long
-delay spreads (channel varies quickly in frequency) or fast movement (varies quickly in time). This is one
-of the concrete reasons CSI degrades at speed.
+Over 2 subcarriers (60 kHz) and 4 symbols (about 143 µs) that is usually true, but it is worth writing
+down what "the same" has to mean quantitatively.
+
+The group extends in two directions, so there are two ways for the channel to fail to be constant across
+it, and each has a distinct physical cause.
+
+**Across the 2 subcarriers: delay spread.** The signal reaches the UE by several paths of different
+lengths, and a path that travels an extra distance $d$ arrives an extra $\tau = d/c$ later — 300 m of
+excess path is 1 µs. The **delay spread** is the time between the first and the last significant arrival,
+so it summarises how stretched in time the multipath is. A delay costs phase in proportion to frequency,
+$e^{-\mathrm{j}2\pi f\tau}$ — this is the same factor that §13.2 will show separating paths under a Fourier
+transform — so two subcarriers $\Delta f$ apart see phases differing by $2\pi\Delta f\tau$. Nothing moves;
+the channel simply is not flat in frequency.
+
+**Across the 4 symbols: Doppler.** If the UE (or a reflector) moves at speed $v$, the carrier it receives
+is shifted by $f_D = v f_c/c$, which at 3.5 GHz is about 3.2 Hz for every km/h. A frequency offset is a
+phase that grows linearly with time, so two symbols $T_{\text{symb}}$ apart see phases differing by
+$2\pi f_D T_{\text{symb}}$. Nothing is stretched in frequency; the channel simply does not hold still.
+
+The two are the small-scale, within-a-group versions of the coherence bandwidth and coherence time that
+§14.3 uses at a much larger scale to justify interpolation. Writing one linear drift for each,
+$$ h_q(k',l') \;=\; h_q\,e^{\mathrm{j}\varphi_f k'}\,e^{\mathrm{j}\varphi_t l'}, \qquad \varphi_f = 2\pi\,\Delta f\,\tau , \qquad \varphi_t = 2\pi\,f_D\,T_{\text{symb}} , $$
+
+with $T_{\text{symb}} \approx 35.7\ \mu\text{s}$ the symbol duration including cyclic prefix, and $k'$, $l'$
+the within-group indices introduced above. Then the de-spread estimate of port $p$ picks up a residual from every
+other port $q$ in the group:
+$$ \varepsilon_{pq} \;=\; \frac{1}{8}\sum_{k'}\sum_{l'} c_p(k',l')\,c_q(k',l')\;e^{\mathrm{j}\varphi_f k'}\,e^{\mathrm{j}\varphi_t l'} , $$
+
+which is exactly $0$ when $\varphi_f = \varphi_t = 0$ and grows from there. To first order the worst pair
+in frequency — two ports differing only in $w_f$ — gives
+$\lvert\varepsilon\rvert \approx \lvert 1 - e^{\mathrm{j}\varphi_f}\rvert/2 \approx \varphi_f/2$, and the
+worst pair in time behaves the same way with $\varphi_t$. So the leaked power relative to the wanted one is
+$$ \frac{\lvert\varepsilon\rvert^{2}}{1} \;\approx\; \frac{\varphi^{2}}{4}, \qquad\text{i.e. the condition is } \varphi \ll 2 . $$
+
+Both terms are small in ordinary conditions and unequally so. At $\tau = 1\ \mu\text{s}$, $\varphi_f = 0.19$ rad —
+the same 0.19 that misaligned the cross-port phase two paragraphs above — and the leakage sits near
+$-20$ dB. At 3.5 GHz and 30 km/h, $f_D = 97$ Hz gives $\varphi_t = 0.022$ rad and about $-39$ dB. **Delay
+spread is the binding constraint, not speed**, and it takes about 260 km/h before the time term reaches
+where the frequency term already is. This is one of the concrete reasons CSI degrades at speed, but the
+degradation of §11.1 — the report being stale by the time it is used — arrives long before this one does.
 
 ### 12.4 Onto the air
 
@@ -1379,11 +1578,69 @@ delay $\tau$, and a direction of departure given by azimuth $\phi$ and elevation
 
 The direction matters because the 64 elements sit at different physical positions, so a plane wave leaving
 in direction $(\phi,\theta)$ departs from each element with a different phase. An element displaced by
-$\mathbf{d}$ from the array origin leads the origin by $\mathbf{k}^{\mathsf{T}}\mathbf{d}$, where
-$\mathbf{k}$ is the wave vector of magnitude $2\pi/\lambda$. For our $8\times 8$ planar array with
-half-wavelength spacing, $\|\mathbf{d}\|$ is a multiple of $\lambda/2$, the factor $2\pi/\lambda$ becomes
-$\pi$ per element step, and the element at row $m$ and column $n$ contributes
+$\mathbf{d}$ from the array origin leads the origin by $\mathbf{k}^{\mathsf{T}}\mathbf{d}$, and both
+vectors in that product are worth naming, because they come from different places.
+
+$\mathbf{k}$ is the **wave vector**, $\mathbf{k} = (2\pi/\lambda)\,\hat{\mathbf{u}}$ with
+$\hat{\mathbf{u}}$ the unit vector along the departure direction. It is not a phase; it carries *where the
+wave goes* and *how fast phase turns per metre of travel*. That rate is $2\pi/\lambda$ because phase
+advances one full turn over one wavelength — it is a spatial angular frequency in radians per metre,
+exactly as $\omega = 2\pi/T$ is radians per second in time. $\mathbf{d}$ is pure geometry: the position of
+the element relative to the corner element taken as origin,
+$\mathbf{d}(m,n) = m\,(\lambda/2)\,\hat{\mathbf{e}}_{\text{row}} + n\,(\lambda/2)\,\hat{\mathbf{e}}_{\text{col}}$,
+with nothing about the wave in it.
+
+Their product then does two things at once. The projection $\hat{\mathbf{u}}^{\mathsf{T}}\mathbf{d}$ is the
+component of the displacement along the direction of travel — that is the *path difference*, in metres —
+and multiplying by $2\pi/\lambda$ converts those metres into radians. For our $8\times 8$ array with
+half-wavelength spacing the two projections are
+$\hat{\mathbf{u}}^{\mathsf{T}}\hat{\mathbf{e}}_{\text{row}} = \sin\theta$ and
+$\hat{\mathbf{u}}^{\mathsf{T}}\hat{\mathbf{e}}_{\text{col}} = \sin\phi\cos\theta$.
+
+The second of those needs its two factors separated, since the $\cos\theta$ is easy to mistake for a
+correction bolted on. Put boresight along $\hat{\mathbf{x}}$, the column axis along $\hat{\mathbf{y}}$ and
+the row axis along $\hat{\mathbf{z}}$; then the departure direction is
+$$ \hat{\mathbf{u}} \;=\; \bigl(\cos\theta\cos\phi,\;\cos\theta\sin\phi,\;\sin\theta\bigr) , $$
+
+whose third component is the $\sin\theta$ of panel A and whose second is the projection we want. Read it
+as two steps. Elevation lifts the ray out of the horizontal plane, so what remains *inside* that plane is
+only $\cos\theta$ of the ray — a ray pointing straight up has no horizontal part left at all. Azimuth then
+decides how much of that shortened horizontal part points across the panel rather than along boresight,
+which is the $\sin\phi$. Multiply the two and you have $\sin\phi\cos\theta$: azimuth acting on what
+elevation left behind. That is also why the elevation term carries no matching factor — the row axis is
+the axis $\theta$ is measured toward, so nothing shortens it.
+
+With those two projections in hand, the factor
+$2\pi/\lambda$ meets a step of $\lambda/2$ so the wavelength cancels and leaves $\pi$ per element step, and
+the element at row $m$ and column $n$ contributes
 $$ a_{m,n}(\phi,\theta) \;=\; \exp\!\Bigl(\mathrm{j}\pi\bigl(m\sin\theta \;+\; n\sin\phi\cos\theta\bigr)\Bigr), \qquad m,n = 0,\dots,7 . $$
+
+[![Four-part figure deriving the per-element phase of a planar array. Panel A is a side view: a vertical column of elements spaced half a wavelength apart, all radiating in the same direction, 30 degrees from boresight and tilted toward increasing row index, with parallel rays and one wavefront drawn through the top element. The element one row down is already half a wavelength times the sine of theta past that wavefront, so at half-wavelength spacing it leads by pi times sine theta of phase per row. Panel B is the same construction seen from above, giving half a wavelength times sine phi per column, with a note that a ray which also climbs in elevation shortens its horizontal projection by cosine theta, producing the factor sine phi cosine theta. Below panel B a small three-dimensional sketch makes that factor visible: the unit direction vector is drawn as the diagonal of a box, its horizontal face spanned by the boresight and column axes with the components cosine theta cosine phi and cosine theta sine phi, and its vertical edge, along the row axis, equal to sine theta, so the horizontal part of the vector has length cosine theta and azimuth then takes sine phi of that. Both angles are marked on the box: theta as the opening between the vector and the diagonal of the horizontal face, phi as the opening between the boresight edge and that same diagonal, measured inside the horizontal face. Each quantity has its own colour — the boresight edge and its label in magenta, the column edge in teal, the vertical edge in orange, the face diagonal in green, the vector in blue, and the two angle arcs in violet and gold — and the vector's formula beside the box is tinted term by term to match its edges. Panel C stamps the total phase on the eight by eight face for the worked angles, where both steps are exactly 90 degrees, so the phase increases along the diagonal and wraps every four elements. The first band across the bottom compresses all of it into one dot product: a sketch of the array face with the corner element as origin, the in-plane displacement vector d to element m n, and the wave vector k leaving that corner, beside the expressions k equals two pi over lambda times the unit direction, d equals m times half a wavelength along the row axis plus n times half a wavelength along the column axis, and their dot product equal to pi times the quantity m sine theta plus n sine phi cosine theta, with the note that the projection turns a position into a path difference while two pi over lambda turns metres into radians, and that every element shares the same k so only d changes. A second band shows the eight phasors of one column turning by 90 degrees each, and the eight-point discrete Fourier transform of that ramp: a single spike at bin 2, explaining why one direction becomes one point in the angular domain, and why half-wavelength spacing maps every real direction to a distinct unaliased ramp.](../../figures/steering_phase.svg)](../../figures/steering_phase.svg)
+
+**Figure 13-1 — the two cuts that produce the two terms.** The angles are chosen so both steps land on
+exactly $90^\circ$, which is why panel C reads as a clean diagonal; nothing in the construction depends on
+that choice.
+
+**Why that DFT is a single bin, and why a real one usually is not.** The 8-point DFT compares the data
+against $e^{\mathrm{j}2\pi k m/8}$ for $k = 0,\dots,7$. The column in the figure is $e^{\mathrm{j}\pi m/2}$,
+and $\pi/2 = 2\pi\cdot 2/8$, so it *is* the $k=2$ basis vector: the correlation is full there and exactly
+zero everywhere else, by orthogonality. Counting turns gives the same answer — a quarter cycle per element
+over 8 elements is 2 whole cycles across the array, and a bin index is precisely a number of cycles across
+the window. The bin is clean only because that number came out whole. A general direction gives a step
+that is not a multiple of $2\pi/8$, the ramp then finishes mid-cycle at the edge of the array, and its
+energy spreads into the neighbouring bins instead — **spectral leakage**. So the isolated points of §13.2
+are the on-grid idealization; off-grid paths appear as peaks with skirts, which is the practical reason a
+learned encoder outperforms simply reading off DFT bins.
+
+Which entry of the 64-vector holds $(m,n)$ is a convention, and it is not a free one — it is fixed by
+whatever produced the data. Sionna's `PlanarArray` numbers its elements **column-first**: the vertical
+index runs fastest, so entry $i$ is the element in row $i \bmod 8$ and column $\lfloor i/8 \rfloor$.
+Reshaping the vector into an $8\times8$ grid the ordinary row-major way therefore transposes the physical
+array. None of the metrics in this document can see that: each sums over all 64 entries, and a permutation
+of a sum changes nothing, while the angular transform is a two-dimensional DFT on a square grid with equal
+oversampling on both axes, which is transpose-equivariant. The moment either condition fails — a
+non-square panel, or different oversampling in azimuth and elevation — the transposition becomes a real
+error, so the convention is worth fixing here rather than rediscovering later.
 
 Collecting all 64 into a vector gives the **steering vector**
 $\mathbf{a}(\phi,\theta) \in \mathbb{C}^{64}$. It is the array's signature for that direction, and it is
@@ -1398,7 +1655,14 @@ frequency**:
 
 $$ \boxed{\;\mathbf{h}(f) \;=\; \sum_{p=1}^{P} \alpha_p \; \mathbf{a}(\phi_p,\theta_p) \; e^{-\mathrm{j}2\pi f \tau_p}\;} $$
 
-This one formula contains most of what the thesis exploits.
+Sampling it at our 3276 subcarrier frequencies turns that function of $f$ into the matrix the whole
+pipeline handles:
+$$ \mathbf{H} \;=\; \bigl[\,\mathbf{h}(f_1)\;\;\mathbf{h}(f_2)\;\;\cdots\;\;\mathbf{h}(f_{3276})\,\bigr] \;\in\; \mathbb{C}^{64 \times 3276} \quad\bigl(\mathbb{C}^{32\times 3276}\text{ after virtualization}\bigr). $$
+
+Its rows are antennas and its columns are subcarriers — one column per frequency, each column a snapshot
+of the array. Both axes are needed below, because the two transforms act one on each.
+
+The boxed formula above contains most of what the thesis exploits.
 
 - **At a fixed frequency**, $\mathbf{h}(f)$ is a weighted sum of $P$ steering vectors. If $P$ is small,
   $\mathbf{h}$ lies close to a subspace of dimension $P \ll 64$ — the channel is *sparse in the angular
@@ -1408,7 +1672,9 @@ This one formula contains most of what the thesis exploits.
   the paths by delay. Doing both transforms at once — a 2-D DFT over the antenna and frequency axes —
   gives the **angular–delay representation**
   $$ \mathbf{H}_{\text{ad}} \;=\; \mathbf{F}_{\text{ant}}^{\mathsf{H}}\,\mathbf{H}\,\mathbf{F}_{\text{freq}}, $$
-  in which a multipath channel appears as a handful of isolated points rather than a dense matrix. This is
+  with $\mathbf{F}_{\text{ant}}$ acting on the antenna axis from the left and $\mathbf{F}_{\text{freq}}$ on
+  the subcarrier axis from the right, so $\mathbf{H}_{\text{ad}}$ has rows indexed by angle and columns by
+  delay. In it a multipath channel appears as a handful of isolated points rather than a dense matrix. This is
   the representation the thesis encoder operates in, and the reason it is used rather than raw
   $\mathbf{H}$.
 - **Why FDD reciprocity fails** is also visible here: $\phi_p$, $\theta_p$ and $\tau_p$ are geometric and
@@ -1426,9 +1692,6 @@ Two consequences follow. The learned localization cannot be doing ranging; it is
 multipath signature, which is why bandwidth behaves as delay-profile *coverage* rather than as ranging
 *resolution*. And the classical baselines cannot share this representation — they read a separate
 time-of-flight quantity kept alongside the CSI precisely because the CSI itself has had it removed.
-
-Sampling at our 3276 subcarrier frequencies gives the matrix the whole pipeline handles:
-$$ \mathbf{H} \;=\; \bigl[\,\mathbf{h}(f_1)\;\;\mathbf{h}(f_2)\;\;\cdots\;\;\mathbf{h}(f_{3276})\,\bigr] \;\in\; \mathbb{C}^{64 \times 3276} \quad\bigl(\mathbb{C}^{32\times 3276}\text{ after virtualization}\bigr). $$
 
 ### 13.3 What arrives
 
@@ -1483,7 +1746,7 @@ and only in that slot. It needs the channel everywhere. Two facts make interpola
 come from §13.2:
 
 - **Across frequency**, the channel varies smoothly, with a coherence bandwidth of roughly
-  $B_c \approx 1/\tau_{\max}$. A delay spread of $1\ \mu$s gives $B_c \approx 1$ MHz — several resource
+  $B_c \approx 1/\tau_{\max}$. A delay spread of $1\ \mu\text{s}$ gives $B_c \approx 1$ MHz — several resource
   blocks — so estimates can be filtered across frequency.
 - **Across time**, it varies with a coherence time of roughly $T_c \approx 1/f_D$, where the Doppler
   frequency is
@@ -1671,9 +1934,9 @@ report depends on its own contents.** The number of subband precoder indices dep
 gNB cannot decode a field whose length it does not know.
 
 ```
-Part 1   fixed size        rank indicator, wideband CQI
-Part 2   size implied      subband PMI, subband CQI differentials
-         by Part 1
+Part 1   fixed size        CRI, rank indicator, wideband CQI
+Part 2   size implied      subband PMI — and, only when the rank
+         by Part 1         exceeds 4, a second codeword's CQI
 ```
 
 The gNB decodes Part 1 first, computes from it how long Part 2 must be, and then decodes Part 2.
@@ -1691,7 +1954,10 @@ For our roughly 30-bit payload the chain is:
 
 1. **CRC attachment**, for larger payloads only — so the gNB can tell whether it decoded correctly. A CSI
    report accepted with undetected errors would corrupt the precoder for everyone in the group, which is
-   worse than no report at all. Very small payloads carry no CRC.
+   worse than no report at all. Very small payloads carry no CRC. From 360 bits upward the count is fixed
+   at 11; below that it depends on the payload size. The thesis's codeword is well above the threshold, so
+   its true cost on the wire is 512 bits **plus 11** — a reminder that a feedback budget quoted as a round
+   number is the payload, not the transmission.
 2. **Channel coding**, chosen by payload size: **Reed–Muller for 11 bits or fewer, Polar above that**.
    (The one- and two-bit cases never reach this stage at all — the short PUCCH formats carry them by
    sequence selection or by modulating a reference sequence directly, with no code.)
@@ -1702,8 +1968,12 @@ For our roughly 30-bit payload the chain is:
 
 ### 16.3 Transmission
 
-The report goes on PUCCH format 3, which carries payloads up to about 1700 bits over 4 to 14 OFDM symbols
-and a configurable number of resource blocks. Two features distinguish it from the downlink:
+The report goes on PUCCH format 3 — the format the standard selects whenever more than two bits of control
+information have to cross four or more symbols without an orthogonal cover code. Its payload ceiling is
+**1706 bits**, the value the standard falls back to for the highest PUCCH resource set whenever the network
+does not configure a smaller `maxPayloadSize`, spread over 4 to 14 OFDM symbols and a configurable number
+of resource blocks. Our 512-bit codeword sits comfortably inside that, which is the practical reason the
+thesis can keep the standardized report path untouched. Two features distinguish it from the downlink:
 
 - **DFT-spread OFDM.** The modulated symbols are transformed by a small DFT before being placed on
   subcarriers. This reduces the peak-to-average power ratio of section 9, letting the phone's amplifier
@@ -1718,9 +1988,9 @@ or the gNB cannot still use.
 
 - **The CSI reference resource.** The report describes the channel as of a specific earlier slot, defined
   by rule, not the slot in which it is sent. Both sides compute the same slot, so the gNB knows exactly
-  what instant is being described. For periodic reporting with one CSI-RS resource, that slot is
-  $n_{\text{CSI,ref}}$ slots before the report, where $n_{\text{CSI,ref}}$ is the smallest valid downlink
-  slot at least $4\cdot 2^{\mu}$ back — **at $\mu = 1$ that is 8 slots, so 4 ms.** The reported channel is
+  what instant is being described. For periodic and semi-persistent reporting with one CSI-RS resource,
+  that slot is $n_{\text{CSI,ref}}$ slots before the report, where $n_{\text{CSI,ref}}$ is the smallest
+  valid downlink slot at least $4\cdot 2^{\mu}$ back — **at $\mu = 1$ that is 8 slots, so 4 ms.** The reported channel is
   guaranteed stale by at least that much before the gNB even receives it.
 - **The processing time $Z$.** For *aperiodic* reports triggered by a DCI, the standard fixes a minimum
   number of OFDM symbols between the trigger and the first symbol of the report. $Z$ grows with the report's
@@ -1848,6 +2118,8 @@ Collected in one place, from the sections above:
 | timing | several ms of loop delay | instantaneous (§16.4) |
 | RF | I/Q imbalance, phase noise, amplifier nonlinearity | none (§9) |
 | absolute delay | present, and the basis of ToA/TDOA positioning | removed — delays normalized to the first path, so only relative delays reach the encoder (§13.2) |
+| array response | every element sees the scene in its own right, and across a 30 cm aperture the wavefront is not exactly flat | the array is traced as a single point and the 64 responses are phase shifts applied afterwards, so the plane-wave steering vector of §13.1 holds *exactly* rather than approximately |
+| diffraction | a real mechanism for reaching deep shadow, and available in the ray tracer | **off** — paths come from line of sight, specular reflection, refraction and diffuse scattering only, so the deepest-NLOS users are served by fewer mechanisms than reality would give them (§13.2) |
 
 None of these invalidate the compression result, and each is a defensible scope decision. Stating them
 explicitly is what makes the result credible rather than fragile.
@@ -1866,6 +2138,10 @@ recalled and should be checked before it appears in a chapter.
 | §15.2 | $P_{\text{CSI-RS}} = 2N_1N_2$; the $(N_1,N_2)$ and $(O_1,O_2)$ options for 32 ports; $\mathbf{v}_{l,m}$ and its Kronecker ordering; $\varphi_n = e^{\mathrm{j}\pi n/2}$; the $1/\sqrt{P_{\text{CSI-RS}}}$ normalization; and the index ranges giving **10 bits** |
 | §15.3 | the 16-entry CQI table, the "highest index whose BLER stays under 0.1" rule, the URLLC table's $10^{-5}$, and that CQI is evaluated on the CSI reference resource |
 | §16.4 | the CSI reference resource and its $4\cdot 2^{\mu}$ rule (**4 ms at $\mu=1$**); $Z$, $Z'$ and the CSI processing units |
+| §11.3 | periodic reporting on PUCCH is confined to **wideband** frequency granularity, while sub-band Type-I lives in the semi-persistent branch of formats 3 and 4 or on PUSCH; that a semi-persistent report may read **periodic** CSI-RS and CSI-IM; the activation delay of three subframes' worth of slots; and the slot rule $(N^{\text{frame},\mu}_{\text{slot}}n_f + n_{s,f} - T_{\text{offset}}) \bmod T_{\text{CSI}} = 0$, which governs periodic and semi-persistent PUCCH reporting alike |
+| §11.3 | the subband-size table: a 145–275 PRB bandwidth part takes 16 or 32 PRBs per subband, so `subbands18` is the consistent choice at 273 |
+| §16.1 | the two-part split for sub-band Type-I on PUCCH formats 3 and 4 — Part 1 carries CRI, RI and the CQI of the **first** codeword, Part 2 the PMI, the LI, and a second codeword's CQI **only when the rank exceeds 4** |
+| Figure 11-1 | every message, quantity and timing rule drawn in it, apart from the MAC control element named below |
 
 **Checked against Dahlman, Parkvall & Sköld, *5G NR* (2nd ed.), ch. 7–8** — a secondary source, but a
 citable one:
@@ -1908,18 +2184,94 @@ reuse the same two sequence values per resource block per symbol.
 | `freqBand` holding `startingRB` and `nrofRBs` | exact |
 | `reportQuantity = cri-RI-PMI-CQI`, `cqi-FormatIndicator`, `pmi-FormatIndicator`, `csi-ReportingBand`, `timeRestrictionForChannelMeasurements`, `cqi-Table` | all exact |
 | `frequencyDomainAllocation` as a 6-bit bitmap for this row | exact, matching the $[b_5\cdots b_0]$ of §12.3 |
+| the four branches of `reportConfigType` | exact — and `semiPersistentOnPUCCH` carries the same two fields as `periodic`, a `reportSlotConfig` and a `pucch-CSI-ResourceList`, so §11.3 changes only the branch name |
 
 It **corrected the nesting twice**: `nrofPorts` lives inside `resourceMapping`, not beside it, and
-`pucch-CSI-ResourceList` lives inside `reportConfigType > periodic`. It also supplied something the
+`pucch-CSI-ResourceList` lives inside `reportConfigType`, in the `periodic` and `semiPersistentOnPUCCH`
+branches alike. It also supplied something the
 listing had been missing — `resourcesForChannelMeasurement` and `csi-IM-ResourcesForInterference`, the
 pointers by which a report configuration refers to its measurement resources rather than containing them.
 
-**Still outstanding, and both outside the CSI loop.** §16.3's "about 1700 bits" for PUCCH format 3
-(TS 38.213) and Part I §5's 273 resource blocks and 845 kHz guard band (TS 38.104).
+Drawing Figure 11-1 **corrected a fifth error**, and one that no amount of internal consistency would have
+caught: §11.3 had configured a `periodic` report carrying `subbandPMI`, a combination the standard does not
+allow on PUCCH. The report is semi-persistent, which is why an activation message appears in the figure at
+all. This is the clearest illustration of the rule that governs this whole section — a legal combination of
+fields is a fact about the specification, arbitrary and lookup-only, and cannot be reasoned out from the
+physics.
 
-**Derived here, not quoted.** The CDM energy and cross-port-phase arguments (§12.3) and the grating-lobe
-ratio (§12.2) are analysis, not specification. They need an antenna-theory or massive-MIMO citation, or to
-be presented as the thesis's own reasoning.
+**Checked against the installed Sionna RT 2.0.1 source** (`sionna/rt/`, which for behaviour beats the
+2022 paper — that predates Sionna RT entirely). This category describes the *data*, not the prose, so an
+error here would move every number in the thesis:
+
+| claim | outcome |
+|---|---|
+| `paths.cfr` computes $\hat h(f) = \sum_i a_i e^{-\mathrm{j}2\pi f\tau_i}$, and the generator passes `normalize_delays=True` | confirmed earlier, and the origin of the absolute-delay row above |
+| element spacing of 0.5 is half a wavelength | exact — `PlanarArray` documents both spacings in multiples of the wavelength |
+| the 64 elements lie in the y–z plane, boresight $+x$, spanning $7\cdot\lambda/2$ each way | exact |
+| element ordering | **column-first**, verified by instantiating the array and reading `normalized_positions`: index $i$ is row $i \bmod 8$, column $\lfloor i/8\rfloor$. It matches the manifold in `exp/classical_loc_baseline.py` element for element |
+| `pattern="tr38901"` is the 3GPP element pattern | exact — $\theta_{3\text{dB}} = \varphi_{3\text{dB}} = 65°$, $\text{SLA}_V = A_{\max} = 30$ dB, $G_{E,\max} = 8$ dBi, in the form of TR 38.901 Table 7.3-1 |
+| `polarization="V"` is one vertically polarized port per element | exact — the polarization registry maps `V` to a single slant angle of 0, against two for `cross` at $\mp45°$ |
+| `synthetic_array=True` means far field | exact, and stronger than "approximately": the device is modelled as a single antenna at its position and the per-element responses are pure phase shifts |
+| diffraction | the solver exposes `diffraction`, `edge_diffraction` and `diffraction_lit_region`, and **all default to `False`**. The generator never passes them, so no dataset contains a diffracted path |
+
+That pass **found no error in the numbers, but two traps**. The element ordering is the transposition
+discussed in §13.1 — harmless for every result produced so far, and a genuine bug waiting for the first
+non-square array; a comment in `beamforming_baselines.py` still describes the order as row-major. And
+diffraction being off is a modelling choice that was never explicit: it is the ray tracer's default, not a
+decision recorded anywhere, and it bears directly on the deep-NLOS users where localization is worst.
+
+**Named but not read at source.** The MAC control element that activates semi-persistent reporting is
+identified in Figure 11-1 as TS 38.321 clause 6.1.3.16. That clause number and the activation timing come
+from TS 38.214 §5.2.4, which cites it; TS 38.321 itself is not in `literature/` and was not consulted.
+
+**Checked against TS 38.213 v17.1.0 §9.2** — the uplink control channel that carries the report:
+
+| claim | outcome |
+|---|---|
+| §16.3's payload ceiling for PUCCH format 3 | the loose "about 1700 bits" is right, and the exact figure is **1706**, which the standard applies to the highest PUCCH resource set unless a smaller `maxPayloadSize` is configured |
+| §16.3's "4 to 14 OFDM symbols" | confirmed — format 3 is selected for more than two UCI bits over four or more symbols, without an orthogonal cover code |
+| §16.2's "CRC for larger payloads only" | confirmed, and quantified: 11 CRC bits from 360 UCI bits upward, a size-dependent count below |
+
+**Checked against TS 38.104 v16.4.0 §5.3** — with the version stated deliberately, since this is the one
+source here that is not Rel-17 or later. Both quantities are release-stable, but a thesis citation should
+either name v16.4.0 or be refreshed against a current release:
+
+| claim | outcome |
+|---|---|
+| 273 resource blocks at 100 MHz and 30 kHz | exact — Table 5.3.2-1 |
+| the 845 kHz guard band | exact as a **minimum** — Table 5.3.3-1. Part I previously reported it as the realized per-side guard band; the realized figure is 860 kHz when centred, and the standard additionally permits an asymmetric split |
+| why 273 rather than 274 | derived from the two tables together: 274 blocks would leave only 680 kHz per side, below the minimum, so 273 is the largest count that satisfies it |
+| channel bandwidth against transmission bandwidth configuration | exact, and drawn as such in Figure 5.3.1-1 |
+
+**Derived here, not quoted.** The two arguments in §12.3 for why the standard spreads ports with codes
+rather than separating them in frequency are analysis, not specification, and they are presented as the
+thesis's own reasoning — the second of the two options, chosen because both have been checked line by line
+and a derivation that holds needs no external authority.
+
+The **energy** argument is exact as written. Correlating with port 0's code gives $8\beta h_0 + Z$, where
+orthogonality contributes the factor 8 to the signal amplitude and the independence of the noise terms
+gives $\operatorname{var}(Z) = 8N$; dividing by $(8\beta)^2$ leaves $N/(8\beta^2)$ against $N/\beta^2$
+without codes, a ratio of exactly 8, or **9.03 dB**. The premise it rests on is the one that carries the
+physics: a power amplifier caps amplitude rather than energy, so a port that transmits at $\beta$ on eight
+resource elements delivers eight times the energy of one that transmits at $\beta$ on one, and no
+amplifier is overdriven at any point.
+
+The **cross-port-phase** argument is exact too, and its numbers check: measuring two ports one subcarrier
+apart multiplies their ratio by $e^{-\mathrm{j}2\pi\Delta f\tau}$, and
+$2\pi(30\ \text{kHz})(1\ \mu\text{s}) = 0.188$ rad $= 10.8^\circ$, rising to $32.4^\circ$ at 3 µs. Both
+follow from $h_p(f) \propto e^{-\mathrm{j}2\pi f\tau}$ alone, which §13.2 establishes independently.
+
+The grating-lobe ratio of §12.2 was in that category and has now been **re-derived in full**, which for a
+mathematical claim is the stronger outcome — a citation would only assert what the derivation shows. Two
+elements $\lambda/2$ apart carrying weights $1/\sqrt2$ and $e^{\mathrm{j}\psi}/\sqrt2$ have sub-array
+response $\sqrt2\,\lvert\cos(\tfrac{\pi}{2}(\sin\theta - \sin\theta_{\text{tilt}}))\rvert$ once
+$\psi = -\pi\sin\theta_{\text{tilt}}$ is substituted. Ports one wavelength apart place the grating lobe at
+$\sin\theta_g = \sin\theta_0 \pm 1$, which shifts the cosine's argument by exactly $\pm\pi/2$ and turns it
+into a sine, so the ratio of the two responses is $\lvert\tan\rvert$ of the same argument. The stated
+numbers follow: $\lvert\tan(\tfrac{\pi}{2}\cdot 0.174)\rvert = 0.280$, or $-11.1$ dB, and
+$\arcsin(0.174 - 1) = -55.7^\circ$. The derivation also exposed the assumption behind that second figure,
+now stated in §12.2 — the $-56^\circ$ holds for a zero tilt, and moves with the tilt, while the $-11$ dB
+does not.
 
 ### Would any of this transfer to a TDD system?
 

@@ -36,7 +36,18 @@ from beamforming_eval import (cosine_sim, to_antenna_freq, cosine_sim_persc,
 def dft_beam_grid(n_rows, n_cols, o1=4, o2=4):
     """Oversampled 2D-DFT beam grid over the UPA -> (n_ant, n_beams) unit columns.
 
-    n_beams = (n_rows*o1) * (n_cols*o2). Row-major antenna order (Sionna/UPA).
+    n_beams = (n_rows*o1) * (n_cols*o2).
+
+    ANTENNA ORDER: the flattening here is C-order over (n_rows, n_cols), i.e. the
+    FIRST axis is slow. Sionna's `PlanarArray` numbers elements column-first (the
+    VERTICAL index runs fastest, element i = row i%n_rows, col i//n_rows), so this
+    function's `n_rows` axis is physically the array's horizontal axis and vice
+    versa -- the grid is transposed relative to the physical panel. That is
+    harmless while the array is SQUARE and o1 == o2, because the beam set is then
+    identical and every metric downstream sums over all antennas. It becomes a real
+    bug for a non-square panel or unequal oversampling: swap the axes there.
+    (`exp/classical_loc_baseline.upa_elem_positions` carries the exact Sionna
+    manifold and is the reference for the physical convention.)
     """
     r = np.arange(n_rows)[:, None]
     kr = np.arange(n_rows * o1)[None, :]

@@ -46,3 +46,15 @@ Root-cause analysis of localization accuracy on `data/rt_munich_64ant_2000ue` (p
 **JOINT ISAC NEGATIVE TRANSFER SHRINKS AT SCALE (2026-06-09, `exp_joint_100k.py`, joint CsiNet+ 100k, uncertainty weighting + 15ep recon warmup).** Joint vs single-task: loc 6.26m/p50 4.44m (single 4.60/3.10, +1.66/+1.34) | recon -7.79 dB (single -8.45, +0.66). Early ablation found joint cost ~6m loc; at 100k it's only +1.66m -> **data eases task competition**. Unified ISAC model = one eta=1/32 codeword -> denoised CSI (-7.79 dB) + position (6.3m/4.4m), modest well-quantified cost. Checkpoint `checkpoint/joint_best_100k.pt`. Final backbone = CsiNet+ (Swin/transformer benched). See [[beamforming-eval-deliverable]], [[swin-backbone]].
 
 **PER-CONDITION ERROR BREAKDOWN (2026-06-13, `exp/diag_error_breakdown.py` on `joint_los15_az170.pt`, 100k los15, test@10dB).** Tool replays the exact test split (seed 42, return_flags) + groups loc MAE & recon NMSE by LOS/NLOS, indoor/outdoor, distance, path-gain. **Key finding: error is REMARKABLY UNIFORM across conditions — no pathological tail.** LOS 4.2m/-11.66dB vs NLOS 5.6m/-8.67dB (only +1.4m loc); near→far +0.6m; weak→strong gain -0.7m; **indoor≈outdoor for loc (5.3 vs 5.4m)**. So the ~5m is a SYSTEMIC RESOLUTION FLOOR of the huge (290×500m) fingerprint-ambiguous scene, NOT a few bad UEs → lever is overall representation/capacity (staged training, encoded_dim, contrastive), NOT tail-fixing. Sub-findings: indoor recon BETTER than outdoor (-10.0 vs -7.9 dB, sparser structured multipath); recon improves with distance/weak gain. Run on staged checkpoints when they land to compare. See [[references-and-prior-art]] (staged experiment + FLnet).
+
+**WHY THE BANDWIDTH RESULT LOOKS BACKWARDS — the mechanism, verified at source (2026-08-09).**
+`sionna_rt_gen._cfr_chunked` calls `paths.cfr(..., normalize_delays=True)` (explicit, and `cfr_to_delay`
+documents why: first path at tap 0 so a 64-tap truncation holds most of the energy). Verified against the
+installed Sionna 2.0.1 source that `paths.cfr` computes ĥ(f)=Σ_i a_i e^{−j2πfτ_i}. ⇒ **absolute
+time-of-flight is REMOVED from the stored CSI; only relative delays survive.** So the learned localization
+CANNOT be doing ranging — it is necessarily reading the multipath signature, which is exactly why bandwidth
+behaves as delay-profile COVERAGE not ranging RESOLUTION (the 100→200→400 MHz got-worse result), and why
+38.857's timing-based bandwidth scaling should NOT be assumed to apply to our method. Also why the classical
+baselines need the separate `toa` shard (`cir(normalize_delays=False)`) — the CSI itself cannot supply it.
+The walkthrough documents this (7 mentions); the frame-waterfall Part II §13.2 did NOT and has been fixed
+(+ a row in its idealization table). See [[5g-system-primer]], [[spec-scenario-grounding]].

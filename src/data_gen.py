@@ -11,7 +11,7 @@ from typing import Dict, List, Tuple, Optional
 import deepmimo as dm  # type: ignore
 import numpy as np
 from tqdm import tqdm
-from StochasticRTcomparison.src.original.sionna_ch_gen import SionnaChannelGenerator, TopologyConfig
+from csi_isac.src.original.sionna_ch_gen import SionnaChannelGenerator, TopologyConfig
 import tensorflow as tf
 
 # Constants
