@@ -84,6 +84,10 @@ def parser():
     ap.add_argument("--split_filas_ref", type=_ninguno(int), default=200000,
                     help="geographic: el reparto de celdas sale de los terminales de estas primeras "
                          "filas del conjunto; none = de todos")
+    ap.add_argument("--conserva_de", default=None,
+                    help="otro conjunto con las mismas filas: solo se conservan los terminales que la "
+                         "estacion 0 alcanza en los dos (misma particion para entradas distintas del "
+                         "mismo terminal)")
     ap.add_argument("--n_train", type=int, default=None,
                     help="subconjunto de entrenamiento de este tamano; validacion y prueba fijas")
     ap.add_argument("--subset_seed", type=int, default=0)

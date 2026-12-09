@@ -218,7 +218,8 @@ def train_multitask(data_dir="data/rt_munich_dualpol_32p_r2_3gnb_273t_pil_400000
                     n_gnb=None, cache_alimentador="auto", feeds=None, pesos_iniciales=None,
                     congela_codificador=False, pesos_parte="todo", precola=0, split_filas_ref=200000,
                     lr_reparto=0.001, reparto="fijo", peso_loc=100.0, loc_desde="codeword",
-                    mag_rsrp_db=1.0, error_temporizacion_ns=0.0, ruido_etiquetas_m=0.0):
+                    mag_rsrp_db=1.0, error_temporizacion_ns=0.0, ruido_etiquetas_m=0.0,
+                    conserva_de=None):
     """Entrena y devuelve {"net", "history", "best", "test", "best_rec", "test_rec", "feeds"}.
 
     task: "joint" (las dos cabezas), "recon" (solo realimentacion de CSI) o "loc" (solo posicion).
@@ -250,6 +251,8 @@ def train_multitask(data_dir="data/rt_munich_dualpol_32p_r2_3gnb_273t_pil_400000
     error_temporizacion_ns: T1 del error de temporizacion; cada muestra sortea el suyo y se
     desplazan igual la entrada y el objetivo. ruido_etiquetas_m: ruido gaussiano por eje (m) en las
     posiciones de entrenamiento y validacion; la prueba usa las verdaderas.
+    conserva_de: otro conjunto con las mismas filas; solo se conservan los terminales que la
+    estacion 0 alcanza en los dos.
     sin_prueba: no evalua la particion de prueba.
     """
     # todos los argumentos, para guardarlos con cada punto de control (la configuracion que
@@ -280,7 +283,8 @@ def train_multitask(data_dir="data/rt_munich_dualpol_32p_r2_3gnb_273t_pil_400000
             csi_repr=csi_repr, fold=fold, n_folds=n_folds, split_seed=split_seed,
             split_filas_ref=split_filas_ref, est_snr_db=est_snr_db, n_taps=n_taps,
             est_objetivo_limpio=est_snr_db is not None, sb_R=sb_R, precola=precola,
-            mag_rsrp_db=mag_rsrp_db, cache_dir=dir_cache_alimentador(data_dir, cache_alimentador))
+            conserva_de=conserva_de, mag_rsrp_db=mag_rsrp_db,
+            cache_dir=dir_cache_alimentador(data_dir, cache_alimentador))
     if n_train is not None and int(n_train) < len(tr):
         _sub = np.random.default_rng(subset_seed).choice(tr.indices, int(n_train), replace=False)
         print(f"[subconjunto] entrenamiento {len(tr)} -> {int(n_train)} (subset_seed {subset_seed})")

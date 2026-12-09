@@ -176,6 +176,25 @@ def lee_conjunto_cache(cache_dir, data_dir, idx, ventana, rbs, guarda_rb, edges_
     return res
 
 
+def feeds_de_cfg(cfg, data_dir, est_snr_db):
+    """Los feeds (entrenamiento, validacion, prueba) de la configuracion de un punto de control, con
+    el ruido de estimacion `est_snr_db` (None, canal ideal)."""
+    return build_feeds(
+        data_dir, angular_dft=cfg.get("angular_dft", True),
+        use_magnitude=cfg.get("use_magnitude", True),
+        split_mode=cfg.get("split_mode", "geographic"),
+        # celda y banda del entrenamiento: con otras, la particion seria otra
+        split_block_m=cfg.get("split_block_m", 25.0), split_margin_m=cfg.get("split_margin_m", 5.0),
+        csi_repr=cfg.get("csi_repr", "explicit"), est_snr_db=est_snr_db,
+        est_seed=cfg.get("est_seed", 0), n_taps=cfg.get("n_taps"), fold=cfg.get("fold"),
+        n_folds=cfg.get("n_folds", 5), split_seed=cfg.get("split_seed", 0),
+        split_filas_ref=cfg.get("split_filas_ref"),
+        pos_escala=cfg.get("pos_escala", "conjunto"), est_objetivo_limpio=est_snr_db is not None,
+        sb_R=int(cfg.get("sb_R", 2)), precola=int(cfg.get("precola", 0)),
+        conserva_de=cfg.get("conserva_de"), mag_rsrp_db=cfg.get("mag_rsrp_db"),
+        cache_dir=dir_cache_alimentador(data_dir, cfg.get("cache_alimentador", "auto")))
+
+
 def a_unidades(R, rbs_todos, edges_u, explicito, bloque=512):
     """Reconstruccion en el retardo (m, n_rx, Na, L) -> vector de cada unidad (m, R, Na, N3) como
     conj(v_l), por tramos (el canal de todos los bloques no cabe entero en memoria)."""
@@ -252,20 +271,7 @@ def main():
                 else None if args.est_snr_db.lower() == "none" else float(args.est_snr_db))
     print(f"  estimacion de canal en la evaluacion: {est_eval} dB "
           f"(entrenamiento: {cfg.get('est_snr_db')} dB)")
-    feeds = build_feeds(
-        data_dir, angular_dft=cfg.get("angular_dft", True),
-        use_magnitude=cfg.get("use_magnitude", True),
-        split_mode=cfg.get("split_mode", "geographic"),
-        # celda y banda del entrenamiento: con otras, la particion seria otra
-        split_block_m=cfg.get("split_block_m", 25.0), split_margin_m=cfg.get("split_margin_m", 5.0),
-        csi_repr=cfg.get("csi_repr", "explicit"), est_snr_db=est_eval,
-        est_seed=cfg.get("est_seed", 0), n_taps=cfg.get("n_taps"), fold=cfg.get("fold"),
-        n_folds=cfg.get("n_folds", 5), split_seed=cfg.get("split_seed", 0),
-        split_filas_ref=cfg.get("split_filas_ref"),
-        pos_escala=cfg.get("pos_escala", "conjunto"), est_objetivo_limpio=est_eval is not None,
-        sb_R=int(cfg.get("sb_R", 2)), precola=int(cfg.get("precola", 0)),
-        conserva_de=cfg.get("conserva_de"), mag_rsrp_db=cfg.get("mag_rsrp_db"),
-        cache_dir=dir_cache_alimentador(data_dir, cfg.get("cache_alimentador", "auto")))
+    feeds = feeds_de_cfg(cfg, data_dir, est_eval)
     Ks = [int(k) for k in str(args.K).split(",")]
     snrs = [float(v) for v in str(args.rate_snr).split(",")]
     fe = feeds[2 if args.particion == "test" else 1]

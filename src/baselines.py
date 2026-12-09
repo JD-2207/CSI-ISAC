@@ -114,7 +114,7 @@ def _base_fd(Cfs, N3, Mv):
     return mejor[1]
 
 
-def _capa_r16(C, L, Mv, K0, t, N3, Fdft, n_phase, fd_sel, nv):
+def _capa_r16(C, L, Mv, K0, t, N3, Fdft, n_phase, fd_sel, nv, cuantiza=True):
     """W2 y Wf de una capa del eType-II de doble polarizacion (TS 38.214 5.2.2.2.5).
 
     C (2L, N3): coeficientes por subbanda sobre los L haces de cada polarizacion. Mv componentes
@@ -123,7 +123,8 @@ def _capa_r16(C, L, Mv, K0, t, N3, Fdft, n_phase, fd_sel, nv):
     polarizacion (Tabla 5.2.2.2.5-2): la de la mas fuerte vale 1 y no se reporta, la otra gasta 4
     bits; diferencial por coeficiente (Tabla 5.2.2.2.5-3) y fase n_phase-PSK. `nv` es el rango del
     informe: fija la anchura del indice del coeficiente mas fuerte (TS 38.212 Tabla 6.3.2.1.2-1A),
-    log2(K_NZ) con rango 1 y log2(2L) con rango mayor. Devuelve (C_hat (2L, N3), bits de la capa)."""
+    log2(K_NZ) con rango 1 y log2(2L) con rango mayor. Con `cuantiza=False`, mismos haces, base y mapa
+    sin cuantizar amplitud ni fase. Devuelve (C_hat (2L, N3), bits de la capa)."""
     Cf = C @ Fdft
     coeff = Cf[:, fd_sel]                                  # (2L, Mv)
     flat = np.argmax(np.abs(coeff))
@@ -146,11 +147,12 @@ def _capa_r16(C, L, Mv, K0, t, N3, Fdft, n_phase, fd_sel, nv):
     ph_q = np.round(np.angle(coeff_n) / (2 * np.pi / n_phase)) * (2 * np.pi / n_phase)
     # el mapa i_{1,7,l} lo elige el terminal con K_l^NZ <= K0: un coeficiente entra solo si su valor
     # cuantizado se acerca mas que el cero, porque la Tabla 5.2.2.2.5-3 no tiene amplitud nula
-    q = p1_fila * p2_q * np.exp(1j * ph_q)
-    keep &= np.abs(coeff_n - q) < np.abs(coeff_n)
-    keep.ravel()[flat] = True                              # el mas fuerte siempre (vale 1)
+    if cuantiza:
+        q = p1_fila * p2_q * np.exp(1j * ph_q)
+        keep &= np.abs(coeff_n - q) < np.abs(coeff_n)
+        keep.ravel()[flat] = True                          # el mas fuerte siempre (vale 1)
     amp_q = (p1_fila * p2_q) * keep
-    coeff_q = np.abs(ref) * amp_q * np.exp(1j * ph_q)
+    coeff_q = np.abs(ref) * amp_q * np.exp(1j * ph_q) if cuantiza else coeff * keep
     Yb = np.exp(2j * np.pi * np.outer(t, fd_sel) / N3) / np.sqrt(N3)
     Knz = int(keep.sum())
     bits = (int(math.ceil(math.log2(Knz if nv == 1 else 2 * L)))   # indice del coef. mas fuerte
@@ -174,7 +176,7 @@ def _bits_w1(o1, o2, n_port, L):
             + int(math.ceil(math.log2(max(1, math.comb(n_port, L))))))
 
 
-def r16_dualpol_rank(V_af, n_rows, n_cols, edges, param_comb=6, R=2, o1=4, o2=4, n_phase=16):
+def r16_dualpol_rank(V_af, n_rows, n_cols, edges, param_comb=6, R=2, o1=4, o2=4, n_phase=16, cuantiza=True):
     """eType-II de Rel-16 de rango v sobre un panel de doble polarizacion (TS 38.214 5.2.2.2.5).
 
     `V_af` es (B, v, n_ant, Nf), una capa por fila: los precodificadores que el terminal quiere
@@ -190,7 +192,8 @@ def r16_dualpol_rank(V_af, n_rows, n_cols, edges, param_comb=6, R=2, o1=4, o2=4,
     propios de cada capa (`_capa_r16`, Tabla 5.2.2.2.5-5).
 
     `edges` (N3 + 1 indices sobre el eje Nf): limites de las unidades de frecuencia. `R`
-    (numberOfPMI-SubbandsPerCQI-Subband, 1 o 2) fija Mv = ceil(pv*N3/R).
+    (numberOfPMI-SubbandsPerCQI-Subband, 1 o 2) fija Mv = ceil(pv*N3/R). `cuantiza=False` da el techo
+    de la estructura, sin cuantizar amplitud ni fase.
     """
     assert R in (1, 2), f"R (numberOfPMI-SubbandsPerCQI-Subband) es 1 o 2, no {R}"
     assert not (R == 2 and param_comb in (7, 8)), "paramCombination 7 y 8 no se admiten con R = 2"
@@ -229,7 +232,7 @@ def r16_dualpol_rank(V_af, n_rows, n_cols, edges, param_comb=6, R=2, o1=4, o2=4,
         Cs = [np.concatenate([pr[r, 0], pr[r, 1]], axis=0) for r in range(nv)]   # (2L, N3)
         fd = _base_fd([C @ Fdft for C in Cs], N3, Mv)          # M_initial comun a las capas
         for r in range(nv):
-            C_hat, bits_c = _capa_r16(Cs[r], L, Mv, K0, t, N3, Fdft, n_phase, fd[r], nv)
+            C_hat, bits_c = _capa_r16(Cs[r], L, Mv, K0, t, N3, Fdft, n_phase, fd[r], nv, cuantiza)
             _a_subbandas(Vhat[bi, r], W1, C_hat, edges, N3)
             bits_term[bi] += bits_c
         bits_term[bi] += _bits_w1(o1, o2, n_port, L) + _bits_m_inicial(N3, Mv)
